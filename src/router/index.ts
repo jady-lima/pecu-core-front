@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useAplicacaoStore } from '@/stores/aplicacao'
 import type { Perfil } from '@/types/usuario'
 
 declare module 'vue-router' {
@@ -155,6 +156,10 @@ router.beforeEach(async (to) => {
       return { name: 'login', query: { redirect: to.fullPath } }
     }
   }
+
+  useAplicacaoStore()
+    .carregarAplicacao()
+    .catch((erro) => console.error('Falha ao carregar a aplicação ativa', erro))
 
   const requiredRoles = to.meta.roles
 
