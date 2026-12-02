@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useAplicacaoStore } from '@/stores/aplicacao'
 import { PERFIL_LABEL } from '@/types/usuario'
 import { alertaService } from '@/services/alertaService'
 import type { Alerta, StatusAlerta } from '@/types/alerta'
@@ -43,7 +44,7 @@ const MODULOS: ModuloCard[] = [
     secao: 'Gestão', 
     icone: '📋', 
     titulo: 'Lotes', 
-    descricao: 'Consulte os lotes, a ocupação e a meta de GMD de cada um.' 
+    descricao: 'Consulte os lotes, a ocupação e a meta de desempenho de cada um.'
   },
   { 
     rota: 'animais', 
@@ -106,11 +107,12 @@ const MODULOS: ModuloCard[] = [
     secao: 'Catálogos', 
     icone: '🎯', 
     titulo: 'Metas de desempenho', 
-    descricao: 'Defina o GMD esperado para cada finalidade de lote.' 
+    descricao: 'Defina a meta de desempenho para cada fase de lote.'
   },
 ]
 
 const auth = useAuthStore()
+const aplicacao = useAplicacaoStore()
 const router = useRouter()
 
 function perfilPodeAcessar(rota: string): boolean {
@@ -126,10 +128,10 @@ const subtitulo = computed(() => {
 })
 
 const boasVindas = computed(() => {
-  if (auth.isAdmin) return 'Bem-vindo ao painel administrativo do PecuCore.'
+  if (auth.isAdmin) return `Bem-vindo ao painel administrativo do ${aplicacao.nomeSistema}.`
   if (auth.isProdutor) return 'Gerencie suas propriedades e acompanhe seus animais.'
   if (auth.isVeterinario) return 'Acompanhe e registre o manejo sanitário dos animais das propriedades em que você atende.'
-  return 'Bem-vindo ao PecuCore.'
+  return `Bem-vindo ao ${aplicacao.nomeSistema}.`
 })
 
 const grupos = computed<GrupoModulos[]>(() =>
@@ -277,7 +279,7 @@ onMounted(carregarAlertas)
       <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
         <div>
           <h1 class="text-lg font-semibold text-slate-900">
-            PecuCore
+            {{ aplicacao.nomeSistema }}
           </h1>
 
           <p class="text-sm text-slate-500">
@@ -311,7 +313,7 @@ onMounted(carregarAlertas)
             class="absolute right-0 z-50 mt-2 max-h-[70vh] w-80 max-w-[85vw] overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 shadow-xl"
           >
             <div class="mb-3 flex items-center justify-between">
-              <h2 class="font-bold text-slate-900">Alertas do PecuCore</h2>
+              <h2 class="font-bold text-slate-900">Alertas do {{ aplicacao.nomeSistema }}</h2>
 
               <button
                 type="button"
