@@ -31,7 +31,7 @@
             v-model="brinco"
             :options="opcoesAnimal"
             :disabled="propriedadeId === null"
-            :placeholder="propriedadeId === null ? 'Escolha a propriedade primeiro' : 'Digite o brinco'"
+            :placeholder="propriedadeId === null ? 'Escolha a propriedade primeiro' : `Digite o ${aplicacao.identificador}`"
             texto-vazio="Nenhum animal encontrado nesta propriedade."
             @change="selecionarAnimal"
           />
@@ -184,7 +184,7 @@
               <th class="px-4 py-3 font-medium">Data</th>
               <th class="px-4 py-3 font-medium">Peso</th>
               <th class="px-4 py-3 font-medium">Variação</th>
-              <th class="px-4 py-3 font-medium">GMD</th>
+              <th class="px-4 py-3 font-medium">{{ aplicacao.indicador }}</th>
             </tr>
           </thead>
 
@@ -206,7 +206,7 @@
               </td>
 
               <td class="px-4 py-3 text-slate-700">
-                {{ item.pesagem.indiceDesempenho === null ? '-' : `${formatarNumero(item.pesagem.indiceDesempenho, 3)} kg/dia` }}
+                {{ item.pesagem.indiceDesempenho === null ? '-' : `${formatarNumero(item.pesagem.indiceDesempenho, 3)} ${aplicacao.unidadeIndicador}` }}
               </td>
             </tr>
           </tbody>
@@ -224,6 +224,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageLayout from '@/components/PageLayout.vue'
+import { useAplicacaoStore } from '@/stores/aplicacao'
 import SearchableSelect from '@/components/SearchableSelect.vue'
 import { animalService } from '@/services/animalService'
 import { loteService } from '@/services/loteService'
@@ -238,6 +239,7 @@ import type { Propriedade } from '@/types/propriedade'
 import type { OpcaoSelect } from '@/types/select'
 
 const route = useRoute()
+const aplicacao = useAplicacaoStore()
 const router = useRouter()
 
 const animais = ref<Animal[]>([])
@@ -300,7 +302,7 @@ const opcoesAnimal = computed<OpcaoSelect[]>(() =>
     .sort((a, b) => a.brinco - b.brinco)
     .map((animal) => ({
       value: animal.brinco,
-      label: `Brinco ${animal.brinco}`,
+      label: `${aplicacao.identificadorRotulo} ${animal.brinco}`,
       detalhe: `${nomeLote(animal.loteId)}${animal.status !== 'ATIVO' ? ` - ${STATUS_ANIMAL_LABEL[animal.status]}` : ''}`,
     })),
 )

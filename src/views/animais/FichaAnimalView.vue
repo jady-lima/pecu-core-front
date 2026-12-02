@@ -1,6 +1,6 @@
 <template>
   <PageLayout
-    :titulo="ficha ? `Ficha do animal - brinco ${ficha.brinco}` : 'Ficha do animal'"
+    :titulo="ficha ? `Ficha do animal - ${aplicacao.identificador} ${ficha.brinco}` : 'Ficha do animal'"
     subtitulo="Cadastros"
     :voltar-para="{ name: 'animais' }"
   >
@@ -36,7 +36,7 @@
             <span class="text-3xl">🐄</span>
 
             <div>
-              <p class="text-xl font-semibold text-slate-900">Brinco {{ ficha.brinco }}</p>
+              <p class="text-xl font-semibold text-slate-900">{{ aplicacao.identificadorRotulo }} {{ ficha.brinco }}</p>
               <span
                 class="mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium"
                 :class="STATUS_ANIMAL_CLASSE[ficha.status]"
@@ -131,7 +131,7 @@
             {{ ultimaPesagem ? formatarData(ultimaPesagem.dataPesagem) : 'Sem pesagens' }}
           </p>
           <p v-if="ultimaPesagem?.indiceDesempenho != null" class="mt-1 text-xs text-slate-500">
-                      GMD {{ formatarNumero(ultimaPesagem.indiceDesempenho, 3) }} kg/dia
+                      {{ aplicacao.indicador }} {{ formatarNumero(ultimaPesagem.indiceDesempenho, 3) }} {{ aplicacao.unidadeIndicador }}
           </p>
         </div>
       </section>
@@ -162,7 +162,7 @@
                 <tr>
                   <th class="px-4 py-3 font-medium">Data</th>
                   <th class="px-4 py-3 font-medium">Peso</th>
-                  <th class="px-4 py-3 font-medium">GMD</th>
+                  <th class="px-4 py-3 font-medium">{{ aplicacao.indicador }}</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-200">
@@ -170,7 +170,7 @@
                   <td class="px-4 py-3 text-slate-700">{{ formatarData(item.dataPesagem) }}</td>
                   <td class="px-4 py-3 font-medium text-slate-900">{{ formatarNumero(item.peso) }} kg</td>
                   <td class="px-4 py-3 text-slate-700">
-                                        {{ item.indiceDesempenho === null ? '-' : `${formatarNumero(item.indiceDesempenho, 3)} kg/dia` }}
+                                        {{ item.indiceDesempenho === null ? '-' : `${formatarNumero(item.indiceDesempenho, 3)} ${aplicacao.unidadeIndicador}` }}
                   </td>
                 </tr>
               </tbody>
@@ -303,6 +303,7 @@ import PageLayout from '@/components/PageLayout.vue'
 import AnaliseIASection from '@/views/animais/AnaliseIASection.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useFasesLoteStore } from '@/stores/fasesLote'
+import { useAplicacaoStore } from '@/stores/aplicacao'
 import { alimentacaoService } from '@/services/alimentacaoService'
 import { animalService } from '@/services/animalService'
 import { custoService } from '@/services/custoService'
@@ -341,6 +342,7 @@ const ACOES = [
 
 const auth = useAuthStore()
 const fasesLote = useFasesLoteStore()
+const aplicacao = useAplicacaoStore()
 const route = useRoute()
 
 const ficha = ref<FichaAnimal | null>(null)
