@@ -107,7 +107,7 @@ const MODULOS: ModuloCard[] = [
     secao: 'Catálogos', 
     icone: '🎯', 
     titulo: 'Metas de desempenho', 
-    descricao: 'Defina a meta de desempenho para cada fase de lote.'
+    descricao: 'Consulte a meta padrão de cada fase e cadastre metas próprias.'
   },
 ]
 

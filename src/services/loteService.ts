@@ -1,5 +1,5 @@
 import { http } from '@/services/http'
-import type { FaseLote, Lote, LotePayload } from '@/types/lote'
+import type { FaseLote, Lote, LoteMetaDesempenhoPayload, LotePayload } from '@/types/lote'
 
 export const loteService = {
   listAll() {
@@ -23,11 +23,11 @@ export const loteService = {
     return http.delete<void>(`/lotes/${id}`)
   },
 
-  definirMetaGmd(id: number | string, gmdEsperado: number) {
-    return http.put<Lote>(`/lotes/${id}/meta-gmd`, { gmdEsperado })
+  definirMetaDesempenho(id: number | string, payload: LoteMetaDesempenhoPayload) {
+    return http.put<Lote>(`/lotes/${id}/meta-desempenho`, payload)
   },
 
-  removerMetaGmd(id: number | string) {
-    return http.delete<void>(`/lotes/${id}/meta-gmd`)
+  removerMetaDesempenho(id: number | string) {
+    return http.delete<void>(`/lotes/${id}/meta-desempenho`)
   },
 }

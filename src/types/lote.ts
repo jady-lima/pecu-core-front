@@ -4,6 +4,9 @@ export type FinalidadeLote = string
 export interface FaseLote {
   codigo: FinalidadeLote
   descricao: string
+  /** Meta padrão da aplicação para a fase (ex.: NRC 2007 nos equinos); nulos quando não há. */
+  metaPadraoMinima: number | null
+  metaPadraoMaxima: number | null
 }
 
 export interface Lote {
@@ -13,7 +16,9 @@ export interface Lote {
   capacidade: number
   dataCriacao: string
   propriedadeId: number
-  gmdMeta: number | null
+  /** Meta própria do lote: mínimo, máximo ou os dois; nulos quando o lote usa a meta da fase. */
+  metaDesempenho: number | null
+  metaDesempenhoMaxima: number | null
 }
 
 export interface LotePayload {
@@ -22,4 +27,9 @@ export interface LotePayload {
   capacidade: number
   dataCriacao: string
   propriedadeId: number
+}
+
+export interface LoteMetaDesempenhoPayload {
+  metaDesempenho: number | null
+  metaDesempenhoMaxima: number | null
 }

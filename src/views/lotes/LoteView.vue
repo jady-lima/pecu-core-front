@@ -161,33 +161,49 @@
         class="rounded-lg bg-white p-6 shadow-sm ring-1 ring-slate-200"
       >
         <h3 class="mb-1 text-lg font-semibold text-slate-900">
-          Meta de GMD - Lote {{ loteMeta.numero }}
+          Meta de {{ aplicacao.indicador }} - Lote {{ loteMeta.numero }}
         </h3>
 
         <p class="mb-4 text-sm text-slate-500">
-          Padrão para {{ fasesLote.descricaoFase(loteMeta.finalidade) }}:
+          Meta da fase {{ fasesLote.descricaoFase(loteMeta.finalidade) }}:
           <span class="font-medium text-slate-700">
-            {{ metaPadrao(loteMeta) === null ? 'não definido' : `${formatarNumero(metaPadrao(loteMeta)!, 3)} kg/dia` }}
+            {{ metaDaFase(loteMeta) === null
+              ? 'não definida'
+              : `${formatarMeta(metaDaFase(loteMeta)!.meta, aplicacao.unidadeIndicador)} (${metaDaFase(loteMeta)!.origem})` }}
           </span>
         </p>
 
-        <div class="max-w-sm">
-          <label class="mb-1 block text-sm font-medium text-slate-700">
-            Meta específica do lote (kg/dia)
-          </label>
+        <div class="grid max-w-xl gap-4 md:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-sm font-medium text-slate-700">
+              Mínimo ({{ aplicacao.unidadeIndicador }})
+            </label>
 
-          <input
-            v-model.number="gmdMeta"
-            type="number"
-            min="0.001"
-            step="0.001"
-            class="w-full rounded-md border border-slate-300 px-3 py-2"
-            required
-          />
+            <input
+              v-model.number="metaMinima"
+              type="number"
+              step="0.001"
+              class="w-full rounded-md border border-slate-300 px-3 py-2"
+            />
+          </div>
+
+          <div>
+            <label class="mb-1 block text-sm font-medium text-slate-700">
+              Máximo ({{ aplicacao.unidadeIndicador }})
+            </label>
+
+            <input
+              v-model.number="metaMaxima"
+              type="number"
+              step="0.001"
+              class="w-full rounded-md border border-slate-300 px-3 py-2"
+            />
+          </div>
         </div>
 
         <p class="mt-3 text-xs text-slate-500">
-          A meta do lote substitui a meta padrão da finalidade na comparação de desempenho dos animais deste lote.
+          Preencha o mínimo, o máximo ou os dois. Valores negativos são aceitos (ex.: pequena perda de peso tolerada na manutenção).
+          A meta do lote substitui a meta da fase na comparação de desempenho dos animais deste lote.
         </p>
 
         <div class="mt-5 flex flex-wrap gap-2">
@@ -200,13 +216,13 @@
           </button>
 
           <button
-            v-if="loteMeta.gmdMeta !== null"
+            v-if="temMeta(metaPropria(loteMeta))"
             type="button"
             :disabled="salvandoMeta"
             @click="removerMeta"
             class="rounded-md border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-60"
           >
-            Usar meta padrão
+            Usar a meta da fase
           </button>
 
           <button
@@ -242,7 +258,7 @@
               <th class="px-4 py-3 font-medium">Número</th>
               <th class="px-4 py-3 font-medium">Finalidade</th>
               <th class="px-4 py-3 font-medium">Ocupação</th>
-              <th class="px-4 py-3 font-medium">Meta GMD</th>
+              <th class="px-4 py-3 font-medium">Meta de {{ aplicacao.indicador }}</th>
               <th class="px-4 py-3 font-medium">Data de criação</th>
               <th class="px-4 py-3 font-medium">Propriedade</th>
               <th v-if="auth.isAdmin" class="px-4 py-3 font-medium">Produtor</th>
@@ -268,21 +284,21 @@
               </td>
 
               <td class="whitespace-nowrap px-4 py-3">
-                <template v-if="lote.gmdMeta !== null">
-                  <span class="font-medium text-slate-900">{{ formatarNumero(lote.gmdMeta, 3) }} kg/dia</span>
+                <template v-if="temMeta(metaPropria(lote))">
+                  <span class="font-medium text-slate-900">{{ formatarMeta(metaPropria(lote), aplicacao.unidadeIndicador) }}</span>
                   <span class="ml-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">do lote</span>
                 </template>
 
-                <template v-else-if="metaPadrao(lote) !== null">
-                  <span class="text-slate-700">{{ formatarNumero(metaPadrao(lote)!, 3) }} kg/dia</span>
-                  <span class="ml-1 text-xs text-slate-500">(padrão)</span>
+                <template v-else-if="metaDaFase(lote) !== null">
+                  <span class="text-slate-700">{{ formatarMeta(metaDaFase(lote)!.meta, aplicacao.unidadeIndicador) }}</span>
+                  <span class="ml-1 text-xs text-slate-500">({{ metaDaFase(lote)!.origem }})</span>
                 </template>
 
                 <span
                   v-else
                   class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
                 >
-                  Sem meta
+                   Sem meta
                 </span>
               </td>
 
@@ -341,6 +357,7 @@
 import { computed, onMounted, ref } from 'vue'
 import PageLayout from '@/components/PageLayout.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useAplicacaoStore } from '@/stores/aplicacao'
 import { useFasesLoteStore } from '@/stores/fasesLote'
 import { animalService } from '@/services/animalService'
 import { loteService } from '@/services/loteService'
@@ -348,7 +365,8 @@ import { metaDesempenhoService } from '@/services/metaDesempenhoService'
 import { propriedadeService } from '@/services/propriedadeService'
 import { usuarioService } from '@/services/usuarioService'
 import { getApiErrorMessage } from '@/utils/apiErrors'
-import { formatarData, formatarNumero } from '@/utils/formatters'
+import { formatarData } from '@/utils/formatters'
+import { formatarMeta, temMeta, type FaixaMeta } from '@/utils/meta'
 import type { Animal } from '@/types/animal'
 import type { FinalidadeLote, Lote } from '@/types/lote'
 import type { MetaDesempenho } from '@/types/metaDesempenho'
@@ -357,6 +375,7 @@ import type { Usuario } from '@/types/usuario'
 
 const auth = useAuthStore()
 const fasesLote = useFasesLoteStore()
+const aplicacao = useAplicacaoStore()
 
 const podeEditar = computed(() => auth.isAdmin || auth.isProdutor)
 
@@ -377,30 +396,50 @@ const capacidade = ref<number | null>(null)
 const dataCriacao = ref('')
 const propriedadeId = ref<number | null>(null)
 
-const metasPadrao = ref<MetaDesempenho[]>([])
+const metasFase = ref<MetaDesempenho[]>([])
 const loteMeta = ref<Lote | null>(null)
-const gmdMeta = ref<number | ''>('')
+const metaMinima = ref<number | ''>('')
+const metaMaxima = ref<number | ''>('')
 const salvandoMeta = ref(false)
 const erroMeta = ref('')
 
-const metaPadraoPorFase = computed(
-  () => new Map(metasPadrao.value.map((meta) => [meta.fase, meta.gmdEsperado])),
+const metaCadastradaPorFase = computed(
+  () => new Map(metasFase.value.map((meta) => [meta.fase, meta])),
 )
 
-function metaPadrao(lote: Lote): number | null {
-  return metaPadraoPorFase.value.get(lote.finalidade) ?? null
+/**
+ * Meta da fase do lote, na mesma ordem do back: a cadastrada pelo administrador (/metas-desempenho)
+ * ou, sem ela, a padrão da aplicação (ex.: NRC 2007 nos equinos).
+ */
+function metaDaFase(lote: Lote): { meta: FaixaMeta; origem: 'da fase' | 'padrão' } | null {
+  const cadastrada = metaCadastradaPorFase.value.get(lote.finalidade)
+
+  if (cadastrada) {
+    return { meta: cadastrada, origem: 'da fase' }
+  }
+
+  const fase = fasesLote.fases.find((item) => item.codigo === lote.finalidade)
+  const padrao: FaixaMeta = { minimo: fase?.metaPadraoMinima ?? null, maximo: fase?.metaPadraoMaxima ?? null }
+
+  return temMeta(padrao) ? { meta: padrao, origem: 'padrão' } : null
+}
+
+function metaPropria(lote: Lote): FaixaMeta {
+  return { minimo: lote.metaDesempenho, maximo: lote.metaDesempenhoMaxima }
 }
 
 function abrirMeta(lote: Lote) {
   loteMeta.value = lote
-  gmdMeta.value = lote.gmdMeta ?? ''
+  metaMinima.value = lote.metaDesempenho ?? ''
+  metaMaxima.value = lote.metaDesempenhoMaxima ?? ''
   erroMeta.value = ''
   sucesso.value = ''
 }
 
 function fecharMeta() {
   loteMeta.value = null
-  gmdMeta.value = ''
+  metaMinima.value = ''
+  metaMaxima.value = ''
   erroMeta.value = ''
 }
 
@@ -409,8 +448,16 @@ async function salvarMeta() {
     return
   }
 
-  if (typeof gmdMeta.value !== 'number' || gmdMeta.value <= 0) {
-    erroMeta.value = 'Informe um GMD maior que zero.'
+  const minimo = typeof metaMinima.value === 'number' ? metaMinima.value : null
+  const maximo = typeof metaMaxima.value === 'number' ? metaMaxima.value : null
+
+  if (minimo === null && maximo === null) {
+    erroMeta.value = 'Informe o mínimo, o máximo ou os dois.'
+    return
+  }
+
+  if (minimo !== null && maximo !== null && minimo > maximo) {
+    erroMeta.value = 'O mínimo não pode ser maior que o máximo.'
     return
   }
 
@@ -419,7 +466,7 @@ async function salvarMeta() {
   salvandoMeta.value = true
 
   try {
-    await loteService.definirMetaGmd(lote.id, gmdMeta.value)
+    await loteService.definirMetaDesempenho(lote.id, { metaDesempenho: minimo, metaDesempenhoMaxima: maximo })
     await carregarLotes()
     fecharMeta()
     sucesso.value = `Meta do lote ${lote.numero} atualizada.`
@@ -438,7 +485,7 @@ async function removerMeta() {
 
   const lote = loteMeta.value
 
-  if (!confirm(`Remover a meta específica do lote ${lote.numero} e voltar a usar a meta padrão da finalidade?`)) {
+  if (!confirm(`Remover a meta própria do lote ${lote.numero} e voltar a usar a meta da fase?`)) {
     return
   }
 
@@ -446,10 +493,10 @@ async function removerMeta() {
   salvandoMeta.value = true
 
   try {
-    await loteService.removerMetaGmd(lote.id)
+    await loteService.removerMetaDesempenho(lote.id)
     await carregarLotes()
     fecharMeta()
-    sucesso.value = `O lote ${lote.numero} voltou a usar a meta padrão.`
+    sucesso.value = `O lote ${lote.numero} voltou a usar a meta da fase.`
   } catch (err) {
     console.error('Falha ao remover meta do lote', err)
     erroMeta.value = getApiErrorMessage(err, 'Não foi possível remover a meta do lote.')
@@ -611,7 +658,7 @@ onMounted(async () => {
         propriedades.value = dados
       }),
       metaDesempenhoService.listAll().then((dados) => {
-        metasPadrao.value = dados
+        metasFase.value = dados
       }),
       auth.isAdmin
         ? usuarioService.listAll().then((dados) => {

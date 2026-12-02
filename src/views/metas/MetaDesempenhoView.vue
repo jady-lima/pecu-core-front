@@ -7,7 +7,7 @@
         v-if="!loading && fasesSemMeta > 0"
         class="rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-200"
       >
-        {{ fasesSemMeta }} finalidade(s) sem meta. Animais em lotes dessas finalidades não podem ser comparados no Desempenho.
+        {{ fasesSemMeta }} fase(s) sem meta cadastrada nem meta padrão. Animais em lotes dessas fases só são comparados no Desempenho se o lote tiver meta própria.
       </p>
 
       <p v-if="erro" class="text-sm text-red-600">
@@ -30,8 +30,9 @@
         <table class="w-full text-left text-sm">
           <thead class="bg-slate-100 text-slate-600">
             <tr>
-              <th class="px-4 py-3 font-medium">Finalidade</th>
-              <th class="px-4 py-3 font-medium">GMD esperado</th>
+              <th class="px-4 py-3 font-medium">Fase</th>
+              <th class="px-4 py-3 font-medium">Meta padrão da aplicação</th>
+              <th class="px-4 py-3 font-medium">Meta cadastrada ({{ aplicacao.indicador }})</th>
               <th class="px-4 py-3 font-medium">Situação</th>
               <th class="px-4 py-3 font-medium">Ações</th>
             </tr>
@@ -39,46 +40,61 @@
 
           <tbody class="divide-y divide-slate-200">
             <tr
-              v-for="fase in FASES"
-              :key="fase"
-              :class="editandoFase === fase ? 'bg-amber-50' : ''"
+              v-for="fase in fasesLote.fases"
+              :key="fase.codigo"
+              :class="editandoFase === fase.codigo ? 'bg-amber-50' : ''"
             >
               <td class="px-4 py-3 font-medium text-slate-900">
-                {{ fasesLote.descricaoFase(fase) }}
+                {{ fase.descricao }}
+              </td>
+
+              <td class="whitespace-nowrap px-4 py-3 text-slate-700">
+                {{ formatarMeta(metaPadrao(fase), aplicacao.unidadeIndicador) }}
               </td>
 
               <td class="px-4 py-3 text-slate-700">
-                <span v-if="metaPorFase.get(fase) && editandoFase !== fase">
-                  {{ formatarNumero(metaPorFase.get(fase)!.gmdEsperado, 3) }} kg/dia
+                <span v-if="metaPorFase.get(fase.codigo) && editandoFase !== fase.codigo" class="whitespace-nowrap">
+                  {{ formatarMeta(metaPorFase.get(fase.codigo)!, aplicacao.unidadeIndicador) }}
                 </span>
 
                 <form
                   v-else
-                  class="flex items-center gap-2"
-                  @submit.prevent="salvarMeta(fase)"
+                  class="flex flex-wrap items-center gap-2"
+                  @submit.prevent="salvarMeta(fase.codigo)"
                 >
                   <input
-                    v-model.number="valores[fase]"
+                    v-model.number="minimos[fase.codigo]"
                     type="number"
-                    min="0.001"
                     step="0.001"
-                    placeholder="Ex.: 0,8"
-                    class="w-32 rounded-md border border-slate-300 px-3 py-1.5"
+                    placeholder="Mínimo"
+                    aria-label="Mínimo"
+                    class="w-28 rounded-md border border-slate-300 px-3 py-1.5"
                     required
                   />
 
-                  <span class="text-slate-500">kg/dia</span>
+                  <span class="text-slate-500">a</span>
+
+                  <input
+                    v-model.number="maximos[fase.codigo]"
+                    type="number"
+                    step="0.001"
+                    placeholder="Máximo (opcional)"
+                    aria-label="Máximo"
+                    class="w-36 rounded-md border border-slate-300 px-3 py-1.5"
+                  />
+
+                  <span class="text-slate-500">{{ aplicacao.unidadeIndicador }}</span>
 
                   <button
                     type="submit"
                     :disabled="salvandoFase !== null"
                     class="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-slate-700 disabled:opacity-60"
                   >
-                    {{ salvandoFase === fase ? 'Salvando...' : editandoFase === fase ? 'Salvar' : 'Cadastrar' }}
+                    {{ salvandoFase === fase.codigo ? 'Salvando...' : editandoFase === fase.codigo ? 'Salvar' : 'Cadastrar' }}
                   </button>
 
                   <button
-                    v-if="editandoFase === fase"
+                    v-if="editandoFase === fase.codigo"
                     type="button"
                     @click="cancelarEdicao"
                     class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
@@ -90,18 +106,32 @@
 
               <td class="px-4 py-3">
                 <span
-                  class="rounded-full px-2 py-0.5 text-xs font-medium"
-                  :class="metaPorFase.get(fase) ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'"
+                  v-if="metaPorFase.get(fase.codigo)"
+                  class="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800"
                 >
-                  {{ metaPorFase.get(fase) ? 'Definida' : 'Sem meta' }}
+                  Cadastrada
+                </span>
+
+                <span
+                  v-else-if="temMeta(metaPadrao(fase))"
+                  class="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800"
+                >
+                  Usa a meta padrão
+                </span>
+
+                <span
+                  v-else
+                  class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
+                >
+                  Sem meta
                 </span>
               </td>
 
               <td class="px-4 py-3">
-                <div v-if="metaPorFase.get(fase) && editandoFase !== fase" class="flex gap-2">
+                <div v-if="metaPorFase.get(fase.codigo) && editandoFase !== fase.codigo" class="flex gap-2">
                   <button
                     type="button"
-                    @click="editarMeta(fase)"
+                    @click="editarMeta(fase.codigo)"
                     class="rounded-md bg-slate-200 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-300"
                   >
                     Editar
@@ -109,7 +139,7 @@
 
                   <button
                     type="button"
-                    @click="excluirMeta(fase)"
+                    @click="excluirMeta(fase.codigo)"
                     class="rounded-md bg-red-100 px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-200"
                   >
                     Excluir
@@ -122,7 +152,8 @@
       </div>
 
       <p class="mt-3 text-xs text-slate-500">
-        Alterar a meta padrão afeta todos os lotes da finalidade que não têm meta própria definida.
+        A meta cadastrada substitui a meta padrão da aplicação em todos os lotes da fase que não têm meta própria.
+        Excluir a meta cadastrada faz esses lotes voltarem a usar a meta padrão, quando houver.
       </p>
       </section>
   </PageLayout>
@@ -133,16 +164,18 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import PageLayout from '@/components/PageLayout.vue'
 import { metaDesempenhoService } from '@/services/metaDesempenhoService'
 import { getApiErrorMessage } from '@/utils/apiErrors'
-import { formatarNumero } from '@/utils/formatters'
+import { formatarMeta, temMeta, type FaixaMeta } from '@/utils/meta'
+import { useAplicacaoStore } from '@/stores/aplicacao'
 import { useFasesLoteStore } from '@/stores/fasesLote'
-import type { FinalidadeLote } from '@/types/lote'
+import type { FaseLote, FinalidadeLote } from '@/types/lote'
 import type { MetaDesempenho } from '@/types/metaDesempenho'
 
+const aplicacao = useAplicacaoStore()
 const fasesLote = useFasesLoteStore()
-const FASES = computed(() => fasesLote.fases.map((fase) => fase.codigo))
 
 const metas = ref<MetaDesempenho[]>([])
-const valores = reactive<Partial<Record<FinalidadeLote, number | ''>>>({})
+const minimos = reactive<Partial<Record<FinalidadeLote, number | ''>>>({})
+const maximos = reactive<Partial<Record<FinalidadeLote, number | ''>>>({})
 const loading = ref(true)
 const salvandoFase = ref<FinalidadeLote | null>(null)
 const editandoFase = ref<FinalidadeLote | null>(null)
@@ -151,20 +184,38 @@ const sucesso = ref('')
 
 const metaPorFase = computed(() => new Map(metas.value.map((meta) => [meta.fase, meta])))
 
-const fasesSemMeta = computed(() => FASES.value.filter((fase) => !metaPorFase.value.has(fase)).length)
+function metaPadrao(fase: FaseLote): FaixaMeta {
+  return { minimo: fase.metaPadraoMinima, maximo: fase.metaPadraoMaxima }
+}
+
+const fasesSemMeta = computed(
+  () => fasesLote.fases.filter((fase) => !metaPorFase.value.has(fase.codigo) && !temMeta(metaPadrao(fase))).length,
+)
 
 async function carregarMetas() {
   metas.value = await metaDesempenhoService.listAll()
+}
+
+function limparValores(fase: FinalidadeLote) {
+  delete minimos[fase]
+  delete maximos[fase]
 }
 
 async function salvarMeta(fase: FinalidadeLote) {
   erro.value = ''
   sucesso.value = ''
 
-  const gmdEsperado = valores[fase]
+  const minimo = minimos[fase]
+  const maximoInformado = maximos[fase]
+  const maximo = typeof maximoInformado === 'number' ? maximoInformado : null
 
-  if (typeof gmdEsperado !== 'number' || gmdEsperado <= 0) {
-    erro.value = `Informe um GMD maior que zero para ${fasesLote.descricaoFase(fase)}.`
+  if (typeof minimo !== 'number') {
+    erro.value = `Informe o mínimo para ${fasesLote.descricaoFase(fase)}.`
+    return
+  }
+
+  if (maximo !== null && minimo > maximo) {
+    erro.value = `O mínimo não pode ser maior que o máximo em ${fasesLote.descricaoFase(fase)}.`
     return
   }
 
@@ -174,15 +225,15 @@ async function salvarMeta(fase: FinalidadeLote) {
 
   try {
     if (metaExistente) {
-      await metaDesempenhoService.update(metaExistente.id, { fase, gmdEsperado })
+      await metaDesempenhoService.update(metaExistente.id, { fase, minimo, maximo })
       sucesso.value = `Meta de ${fasesLote.descricaoFase(fase)} atualizada com sucesso.`
     } else {
-      await metaDesempenhoService.create({ fase, gmdEsperado })
+      await metaDesempenhoService.create({ fase, minimo, maximo })
       sucesso.value = `Meta de ${fasesLote.descricaoFase(fase)} cadastrada com sucesso.`
     }
 
     await carregarMetas()
-    delete valores[fase]
+    limparValores(fase)
     editandoFase.value = null
   } catch (err) {
     console.error('Falha ao salvar meta de desempenho', err)
@@ -194,18 +245,21 @@ async function salvarMeta(fase: FinalidadeLote) {
 
 function editarMeta(fase: FinalidadeLote) {
   if (editandoFase.value !== null) {
-    delete valores[editandoFase.value]
+    limparValores(editandoFase.value)
   }
 
+  const meta = metaPorFase.value.get(fase)
+
   editandoFase.value = fase
-  valores[fase] = metaPorFase.value.get(fase)?.gmdEsperado ?? ''
+  minimos[fase] = meta?.minimo ?? ''
+  maximos[fase] = meta?.maximo ?? ''
   erro.value = ''
   sucesso.value = ''
 }
 
 function cancelarEdicao() {
   if (editandoFase.value !== null) {
-    delete valores[editandoFase.value]
+    limparValores(editandoFase.value)
   }
 
   editandoFase.value = null
@@ -219,7 +273,7 @@ async function excluirMeta(fase: FinalidadeLote) {
     return
   }
 
-  if (!confirm(`Excluir a meta padrão de ${fasesLote.descricaoFase(fase)}? Lotes dessa finalidade sem meta própria deixam de ser comparados no Desempenho.`)) {
+  if (!confirm(`Excluir a meta cadastrada de ${fasesLote.descricaoFase(fase)}? Os lotes dessa fase sem meta própria voltam a usar a meta padrão da aplicação, quando houver.`)) {
     return
   }
 
