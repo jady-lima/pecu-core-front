@@ -1,10 +1,11 @@
 import type { FinalidadeLote } from '@/types/lote'
 
-export type SexoAnimal = 'Macho' | 'Femea'
+/** Sexo como o back espera e devolve: M (macho) ou F (fêmea). */
+export type SexoAnimal = 'M' | 'F'
 
 export const SEXO_ANIMAL_LABEL: Record<SexoAnimal, string> = {
-  Macho: 'Macho',
-  Femea: 'Fêmea',
+  M: 'Macho',
+  F: 'Fêmea',
 }
 
 export type StatusAnimal = 'ATIVO' | 'VENDIDO' | 'OBITO' | 'ABATIDO'

@@ -460,7 +460,7 @@ const brinco = ref<number | null>(null)
 const dataNascimento = ref('')
 const dataPrimeiraPesagem = ref(dataHojeIso())
 const pesoAtual = ref<number | null>(null)
-const sexo = ref<SexoAnimal>('Macho')
+const sexo = ref<SexoAnimal>('M')
 const loteId = ref<number | null>(null)
 
 /** Saídas do rebanho da aplicação ativa, vindas do back (GET /animais/saidas). */
@@ -568,7 +568,7 @@ function limparFormulario() {
   dataNascimento.value = ''
   dataPrimeiraPesagem.value = dataHojeIso()
   pesoAtual.value = null
-  sexo.value = 'Macho'
+  sexo.value = 'M'
   loteId.value = null
   animalEditando.value = null
 }

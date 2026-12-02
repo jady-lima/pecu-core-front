@@ -59,8 +59,7 @@
             />
 
             <p class="mt-1 text-xs text-slate-500">
-              Dias após a aplicação em que o animal não pode ser vendido nem abatido. Use 0 se não houver.
-            </p>
+              Dias após a aplicação em que algumas saídas do animal (como a venda) ficam bloqueadas. Use 0 se não houver.            </p>
           </div>
 
           <div>
@@ -79,6 +78,22 @@
 
             <p class="mt-1 text-xs text-slate-500">
               Usado para calcular a próxima dose. Deixe em branco para dose única.
+            </p>
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="flex items-center gap-2 text-sm font-medium text-slate-700">
+              <input
+                v-model="exigidaParaTransito"
+                type="checkbox"
+                class="h-4 w-4 rounded border-slate-300"
+              />
+              Exigida para trânsito e venda
+            </label>
+
+            <p class="mt-1 text-xs text-slate-500">
+              Marque para vacinas ou exames que o animal precisa ter em dia para ser vendido (ex.: exame de AIE).
+              O intervalo entre doses passa a ser a validade e é obrigatório. Só tem efeito nas aplicações que fazem essa exigência.
             </p>
           </div>
         </div>
@@ -144,6 +159,7 @@
               <th class="px-4 py-3 font-medium">Fabricante</th>
               <th class="px-4 py-3 font-medium">Carência</th>
               <th class="px-4 py-3 font-medium">Intervalo entre doses</th>
+              <th class="px-4 py-3 font-medium">Trânsito</th>
               <th class="px-4 py-3 font-medium">Ações</th>
             </tr>
           </thead>
@@ -164,6 +180,16 @@
 
               <td class="px-4 py-3 text-slate-700">
                 {{ vacina.intervaloDoseDias ? `${vacina.intervaloDoseDias} dia(s)` : 'Dose única' }}
+              </td>
+
+              <td class="px-4 py-3">
+                <span
+                  v-if="vacina.exigidaParaTransito"
+                  class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
+                >
+                  Exigida
+                </span>
+                <span v-else class="text-slate-400">-</span>
               </td>
 
               <td class="px-4 py-3">
@@ -225,6 +251,7 @@ const nome = ref('')
 const fabricante = ref('')
 const carenciaDias = ref<number | null>(null)
 const intervaloDoseDias = ref<number | '' | null>(null)
+const exigidaParaTransito = ref(false)
 
 const vacinasFiltradas = computed(() => {
   const termo = busca.value.trim().toLowerCase()
@@ -251,6 +278,7 @@ function limparFormulario() {
   fabricante.value = ''
   carenciaDias.value = null
   intervaloDoseDias.value = null
+  exigidaParaTransito.value = false
   editandoId.value = null
 }
 
@@ -263,6 +291,11 @@ async function salvarVacina() {
     return
   }
 
+  if (exigidaParaTransito.value && typeof intervaloDoseDias.value !== 'number') {
+    erro.value = 'Para marcar como exigida para trânsito, informe o intervalo entre doses (a validade, em dias).'
+    return
+  }
+
   salvando.value = true
 
   try {
@@ -272,6 +305,7 @@ async function salvarVacina() {
       carenciaDias: carenciaDias.value,
       intervaloDoseDias:
         typeof intervaloDoseDias.value === 'number' ? intervaloDoseDias.value : null,
+      exigidaParaTransito: exigidaParaTransito.value,
     }
 
     if (editandoId.value !== null) {
@@ -298,6 +332,7 @@ function editarVacina(vacina: Vacina) {
   fabricante.value = vacina.fabricante
   carenciaDias.value = vacina.carenciaDias
   intervaloDoseDias.value = vacina.intervaloDoseDias
+  exigidaParaTransito.value = vacina.exigidaParaTransito
   erro.value = ''
   sucesso.value = ''
 
