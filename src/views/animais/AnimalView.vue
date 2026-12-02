@@ -9,7 +9,7 @@
         class="rounded-lg bg-white p-6 shadow-sm ring-1 ring-slate-200"
       >
         <h3 class="mb-4 text-lg font-semibold text-slate-900">
-          {{ animalEditando ? `Editar animal - brinco ${animalEditando.brinco}` : 'Cadastrar animal' }}
+          {{ animalEditando ? `Editar animal - ${aplicacao.identificador} ${animalEditando.brinco}` : 'Cadastrar animal' }}
         </h3>
 
         <div class="grid gap-4 md:grid-cols-2">
@@ -56,7 +56,7 @@
 
           <div>
             <label class="mb-1 block text-sm font-medium text-slate-700">
-              Brinco
+              {{ aplicacao.identificadorRotulo }}
             </label>
 
             <input
@@ -186,7 +186,7 @@
         class="rounded-lg bg-white p-6 shadow-sm ring-1 ring-slate-200"
       >
         <h3 class="mb-1 text-lg font-semibold text-slate-900">
-          Alterar status - brinco {{ animalStatus.brinco }}
+          Alterar status - {{ aplicacao.identificador }} {{ animalStatus.brinco }}
         </h3>
 
         <p class="mb-4 text-sm text-slate-500">
@@ -292,8 +292,8 @@
             v-model="buscaBrinco"
             type="search"
             inputmode="numeric"
-            placeholder="Buscar por brinco"
-            aria-label="Buscar animal por brinco"
+            :placeholder="`Buscar por ${aplicacao.identificador}`"
+            :aria-label="`Buscar animal por ${aplicacao.identificador}`"
             class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm sm:w-64"
           />
         </div>
@@ -310,7 +310,7 @@
         <table class="w-full text-left text-sm">
           <thead class="bg-slate-100 text-slate-600">
             <tr>
-              <th class="px-4 py-3 font-medium">Brinco</th>
+              <th class="px-4 py-3 font-medium">{{ aplicacao.identificadorRotulo }}</th>
               <th class="px-4 py-3 font-medium">Sexo</th>
               <th class="px-4 py-3 font-medium">Nascimento</th>
               <th class="px-4 py-3 font-medium">Peso atual</th>
@@ -409,6 +409,7 @@ import { computed, onMounted, ref } from 'vue'
 import PageLayout from '@/components/PageLayout.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useFasesLoteStore } from '@/stores/fasesLote'
+import { useAplicacaoStore } from '@/stores/aplicacao'
 import { animalService } from '@/services/animalService'
 import { carenciaService } from '@/services/carenciaService'
 import { loteService } from '@/services/loteService'
@@ -430,6 +431,7 @@ import type { Usuario } from '@/types/usuario'
 
 const auth = useAuthStore()
 const fasesLote = useFasesLoteStore()
+const aplicacao = useAplicacaoStore()
 
 const animais = ref<Animal[]>([])
 const buscaBrinco = ref('')

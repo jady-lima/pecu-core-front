@@ -22,12 +22,12 @@
 
       <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200">
-          <p class="text-sm text-slate-500">Ganho médio diário</p>
+          <p class="text-sm text-slate-500">{{ aplicacao.indicador }} (média)</p>
           <p class="mt-1 text-2xl font-semibold text-slate-900">
-            {{ gmdMedio === null ? '-' : `${formatarNumero(gmdMedio)} kg/dia` }}
+            {{ gmdMedio === null ? '-' : `${formatarNumero(gmdMedio)} ${aplicacao.unidadeIndicador}` }}
           </p>
           <p class="mt-1 text-xs text-slate-500">
-            Média do GMD dos animais com histórico suficiente
+            Média dos animais com histórico suficiente
           </p>
         </div>
 
@@ -146,8 +146,7 @@
                   :fill="serie.cor"
                 >
                   <title>
-                    Brinco {{ serie.brinco }} — {{ formatarData(ponto.data) }}:
-                    {{ formatarNumero(ponto.peso) }} kg
+                    {{ aplicacao.identificadorRotulo }} {{ serie.brinco }} — {{ formatarData(ponto.data) }}:                    {{ formatarNumero(ponto.peso) }} kg
                   </title>
                 </circle>
               </g>
@@ -164,7 +163,7 @@
                 class="inline-block h-3 w-3 rounded-full"
                 :style="{ backgroundColor: serie.cor }"
               />
-              Brinco {{ serie.brinco }}
+              {{ aplicacao.identificadorRotulo }} {{ serie.brinco }}
             </div>
           </div>
         </template>
@@ -198,7 +197,7 @@
               :key="historico.animal.id"
               :value="historico.animal.brinco"
             >
-              Brinco {{ historico.animal.brinco }}
+              {{ aplicacao.identificadorRotulo }} {{ historico.animal.brinco }}
             </option>
           </select>
         </div>
@@ -220,12 +219,12 @@
             </div>
 
             <div class="rounded-md bg-slate-50 p-3">
-              <p class="text-xs text-slate-500">GMD histórico</p>
+              <p class="text-xs text-slate-500">{{ aplicacao.indicador }} no histórico</p>
               <p class="mt-1 text-lg font-semibold text-slate-900">
                 {{
                   gmdSelecionado === null
                     ? '-'
-                    : `${formatarNumero(gmdSelecionado)} kg/dia`
+                    : `${formatarNumero(gmdSelecionado)} ${aplicacao.unidadeIndicador}`
                 }}
               </p>
             </div>
@@ -317,7 +316,7 @@
                   <tr>
                     <th class="px-4 py-3 font-medium">Data</th>
                     <th class="px-4 py-3 text-right font-medium">Peso</th>
-                    <th class="px-4 py-3 text-right font-medium">GMD</th>
+                    <th class="px-4 py-3 text-right font-medium">{{ aplicacao.indicador }}</th>
                   </tr>
                 </thead>
 
@@ -336,7 +335,7 @@
                     {{
                        pesagem.indiceDesempenho === null
                          ? '-'
-                         : `${formatarNumero(pesagem.indiceDesempenho)} kg/dia`
+                         : `${formatarNumero(pesagem.indiceDesempenho)} ${aplicacao.unidadeIndicador}`
                     }}
                     </td>
                   </tr>
@@ -363,9 +362,9 @@
         </div>
 
         <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200">
-          <h3 class="font-semibold text-slate-900">GMD por animal</h3>
+          <h3 class="font-semibold text-slate-900">{{ aplicacao.indicador }} por animal</h3>
           <p class="mt-2 text-sm text-slate-600">
-            O GMD histórico é calculado pela diferença entre a primeira e a
+            O valor histórico é calculado pela diferença entre a primeira e a
             última pesagem, dividida pelo número de dias entre elas.
           </p>
         </div>
@@ -377,6 +376,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import PageLayout from '@/components/PageLayout.vue'
+import { useAplicacaoStore } from '@/stores/aplicacao'
 import { animalService } from '@/services/animalService'
 import { pesagemService } from '@/services/pesagemService'
 import type { Animal } from '@/types/animal'
@@ -408,6 +408,8 @@ interface DadosGrafico {
   dataInicial: string
   dataFinal: string
 }
+
+const aplicacao = useAplicacaoStore()
 
 const CORES_GRAFICO = [
   '#2563eb',

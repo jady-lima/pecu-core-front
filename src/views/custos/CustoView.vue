@@ -155,7 +155,7 @@
               v-model="destinoAnimalId"
               :options="opcoesAnimalDestino"
               :disabled="destinoPropriedadeId === null"
-              :placeholder="destinoPropriedadeId === null ? 'Escolha a propriedade primeiro' : 'Digite o brinco'"
+              :placeholder="destinoPropriedadeId === null ? 'Escolha a propriedade primeiro' : `Digite o ${aplicacao.identificador}`"
               texto-vazio="Nenhum animal nesta propriedade."
             />
           </div>
@@ -380,6 +380,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import PageLayout from '@/components/PageLayout.vue'
+import { useAplicacaoStore } from '@/stores/aplicacao'
 import SearchableSelect from '@/components/SearchableSelect.vue'
 import { animalService } from '@/services/animalService'
 import { custoService } from '@/services/custoService'
@@ -400,6 +401,8 @@ import type { Propriedade } from '@/types/propriedade'
 import type { OpcaoSelect } from '@/types/select'
 
 type TipoDestino = 'propriedade' | 'lote' | 'animal'
+
+const aplicacao = useAplicacaoStore()
 
 const DESTINO_LABEL: Record<TipoDestino, string> = {
   propriedade: 'Propriedade',
@@ -468,7 +471,7 @@ const opcoesAnimalDestino = computed<OpcaoSelect[]>(() =>
     .sort((a, b) => a.brinco - b.brinco)
     .map((animal) => ({
       value: animal.id,
-      label: `Brinco ${animal.brinco}`,
+      label: `${aplicacao.identificadorRotulo} ${animal.brinco}`,
       detalhe: `${nomeLote(animal.loteId)}${animal.status !== 'ATIVO' ? ` - ${STATUS_ANIMAL_LABEL[animal.status]}` : ''}`,
     })),
 )
