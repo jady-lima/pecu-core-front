@@ -6,6 +6,12 @@ export const animalService = {
     return http.get<Animal[]>('/animais')
   },
 
+  /** Saídas do rebanho aceitas pela aplicação ativa (ex.: equinos não têm abate). */
+  listSaidas() {
+    return http.get<StatusAnimal[]>('/animais/saidas')
+  },
+
+
   getFicha(id: number | string) {
     return http.get<FichaAnimal>(`/animais/${id}/ficha`)
   },

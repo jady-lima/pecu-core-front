@@ -215,22 +215,22 @@
             </option>
 
             <option
-              v-for="status in STATUS_DESTINO"
+              v-for="status in saidasPossiveis"
               :key="status"
               :value="status"
-              :disabled="statusBloqueadoPorCarencia(status)"
             >
-              {{ STATUS_ANIMAL_LABEL[status] }}{{ statusBloqueadoPorCarencia(status) ? ' (em carência)' : '' }}
+              {{ STATUS_ANIMAL_LABEL[status] }}
             </option>
           </select>
         </div>
 
         <p v-if="fimCarencia" class="mt-3 text-sm text-amber-700">
-          Animal em período de carência até {{ formatarData(fimCarencia) }}. Não pode ser vendido nem abatido até lá.
+          Animal em período de carência até {{ formatarData(fimCarencia) }}. Algumas saídas, como a venda, podem ser recusadas até lá.
         </p>
 
         <p class="mt-3 text-xs text-slate-500">
           A mudança de status é definitiva: o animal não volta a ficar Ativo e deixa de receber novos registros de pesagem, vacinação ou alimentação. Animais não podem ser excluídos, para manter o histórico.
+          As restrições sanitárias (carência, vacinas ou exames exigidos) são conferidas ao confirmar; se a saída for recusada, o motivo aparece abaixo.
         </p>
 
         <div class="mt-5 flex gap-2">
@@ -463,7 +463,8 @@ const pesoAtual = ref<number | null>(null)
 const sexo = ref<SexoAnimal>('Macho')
 const loteId = ref<number | null>(null)
 
-const STATUS_DESTINO: StatusAnimal[] = ['VENDIDO', 'OBITO', 'ABATIDO']
+/** Saídas do rebanho da aplicação ativa, vindas do back (GET /animais/saidas). */
+const saidasPossiveis = ref<StatusAnimal[]>([])
 
 const animalStatus = ref<Animal | null>(null)
 const novoStatus = ref<StatusAnimal | null>(null)
@@ -526,10 +527,6 @@ function loteBloqueado(lote: Lote): boolean {
   }
 
   return animalEditando.value.status === 'ATIVO' && animalEditando.value.loteId !== lote.id
-}
-
-function statusBloqueadoPorCarencia(status: StatusAnimal): boolean {
-  return fimCarencia.value !== null && (status === 'VENDIDO' || status === 'ABATIDO')
 }
 
 function nomeProdutor(id: number | null): string {
@@ -707,17 +704,19 @@ onMounted(async () => {
   fasesLote.carregarFases().catch((err) => console.error('Falha ao carregar as fases do lote', err))
 
   try {
-    const [dadosAnimais, dadosLotes, dadosPropriedades, dadosUsuarios] = await Promise.all([
+    const [dadosAnimais, dadosLotes, dadosPropriedades, dadosUsuarios, dadosSaidas] = await Promise.all([
       animalService.listAll(),
       loteService.listAll(),
       propriedadeService.listAll(),
       auth.isAdmin ? usuarioService.listAll() : Promise.resolve([]),
+      animalService.listSaidas(),
     ])
 
     animais.value = dadosAnimais
     lotes.value = dadosLotes
     propriedades.value = dadosPropriedades
     usuarios.value = dadosUsuarios
+    saidasPossiveis.value = dadosSaidas
   } catch (err) {
     console.error('Falha ao carregar animais', err)
     erro.value = getApiErrorMessage(err, 'Não foi possível carregar os animais.')
