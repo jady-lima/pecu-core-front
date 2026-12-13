@@ -5,7 +5,14 @@ import { useAuthStore } from '@/stores/auth'
 import { useAplicacaoStore } from '@/stores/aplicacao'
 import { PERFIL_LABEL } from '@/types/usuario'
 import { alertaService } from '@/services/alertaService'
-import type { Alerta, StatusAlerta } from '@/types/alerta'
+import {
+  SEVERIDADE_ALERTA_CLASSE,
+  SEVERIDADE_ALERTA_LABEL,
+  STATUS_ALERTA_LABEL,
+  descricaoTipoAlerta,
+  type Alerta,
+  type StatusAlerta,
+} from '@/types/alerta'
 
 type Secao = 'Administração' | 'Gestão' | 'Manejo' | 'Financeiro' | 'Catálogos'
 
@@ -52,6 +59,13 @@ const MODULOS: ModuloCard[] = [
     icone: '🐄', 
     titulo: 'Animais', 
     descricao: 'Consulte os animais e abra a ficha de cada um.' 
+  },
+  {
+    rota: 'alertas',
+    secao: 'Gestão',
+    icone: '🔔',
+    titulo: 'Alertas',
+    descricao: 'Acompanhe os alertas dos animais e registre o tratamento de cada um.'
   },
   { 
     rota: 'pesagens', 
@@ -195,20 +209,19 @@ const alertas = ref<Alerta[]>([])
 const carregandoAlertas = ref(false)
 const erroAlertas = ref('')
 
-const quantidadeAlertas = computed(() =>
-  alertas.value.filter(
-    (alerta) =>
-      alerta.status === 'ABERTO' ||
-      alerta.status === 'EM_ANALISE',
-  ).length,
-)
+const quantidadeAlertas = computed(() => alertas.value.length)
 
 async function carregarAlertas() {
   carregandoAlertas.value = true
   erroAlertas.value = ''
 
   try {
-    alertas.value = await alertaService.listarAlertas()
+    const [abertos, emAnalise] = await Promise.all([
+      alertaService.listarAlertas({ status: 'ABERTO' }),
+      alertaService.listarAlertas({ status: 'EM_ANALISE' }),
+    ])
+
+    alertas.value = [...abertos, ...emAnalise].sort((a, b) => b.dataCriacao.localeCompare(a.dataCriacao))
   } catch (erro) {
     erroAlertas.value = 'Não foi possível carregar os alertas.'
     console.error(erro)
@@ -225,26 +238,6 @@ async function abrirAlertas() {
   }
 }
 
-async function marcarEmAnalise(alerta: Alerta) {
-  try {
-    const atualizado = await alertaService.atualizarStatusAlerta(
-      alerta.id,
-      'EM_ANALISE',
-    )
-
-    const indice = alertas.value.findIndex(
-      (item) => item.id === alerta.id,
-    )
-
-    if (indice !== -1) {
-      alertas.value[indice] = atualizado
-    }
-  } catch (erro) {
-    erroAlertas.value = 'Erro ao atualizar o status do alerta.'
-    console.error(erro)
-  }
-}
-
 async function alterarStatus(
   alerta: Alerta,
   status: StatusAlerta,
@@ -254,6 +247,11 @@ async function alterarStatus(
       alerta.id,
       status,
     )
+
+    if (status === 'RESOLVIDO' || status === 'IGNORADO') {
+      alertas.value = alertas.value.filter((item) => item.id !== alerta.id)
+      return
+    }
 
     const indice = alertas.value.findIndex(
       (item) => item.id === alerta.id,
@@ -313,7 +311,7 @@ onMounted(carregarAlertas)
             class="absolute right-0 z-50 mt-2 max-h-[70vh] w-80 max-w-[85vw] overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 shadow-xl"
           >
             <div class="mb-3 flex items-center justify-between">
-              <h2 class="font-bold text-slate-900">Alertas do {{ aplicacao.nomeSistema }}</h2>
+              <h2 class="font-bold text-slate-900">Alertas ativos</h2>
 
               <button
                 type="button"
@@ -345,7 +343,7 @@ onMounted(carregarAlertas)
               v-else-if="alertas.length === 0"
               class="text-sm text-slate-500"
             >
-              Nenhum alerta registrado.
+              Nenhum alerta ativo.
             </p>
 
             <div
@@ -355,18 +353,14 @@ onMounted(carregarAlertas)
             >
               <div class="flex items-start justify-between gap-2">
                 <strong class="text-sm">
-                  {{ alerta.tipo.replaceAll('_', ' ') }}
+                  {{ descricaoTipoAlerta(alerta.tipo) }}
                 </strong>
 
                 <span
                   class="text-xs font-bold"
-                  :class="{
-                    'text-red-600': alerta.severidade === 'ALTA',
-                    'text-amber-600': alerta.severidade === 'MEDIA',
-                    'text-slate-600': alerta.severidade === 'BAIXA',
-                  }"
+                  :class="SEVERIDADE_ALERTA_CLASSE[alerta.severidade]"
                 >
-                  {{ alerta.severidade }}
+                  {{ SEVERIDADE_ALERTA_LABEL[alerta.severidade] ?? alerta.severidade }}
                 </span>
               </div>
 
@@ -375,7 +369,7 @@ onMounted(carregarAlertas)
               </p>
 
               <p class="mt-2 text-xs text-slate-500">
-                Status: {{ alerta.status.replaceAll('_', ' ') }}
+                {{ aplicacao.identificadorRotulo }} {{ alerta.animal.brinco }} · {{ STATUS_ALERTA_LABEL[alerta.status] }}
               </p>
 
               <p class="mt-1 text-xs text-slate-500">
@@ -383,14 +377,11 @@ onMounted(carregarAlertas)
                 {{ new Date(alerta.dataCriacao).toLocaleString('pt-BR') }}
               </p>
 
-              <div
-                v-if="alerta.status === 'ABERTO' || alerta.status === 'EM_ANALISE'"
-                class="mt-3 flex flex-wrap gap-2"
-              >
+              <div class="mt-3 flex flex-wrap gap-2">
                 <button
                   v-if="alerta.status === 'ABERTO'"
                   type="button"
-                  @click="marcarEmAnalise(alerta)"
+                  @click="alterarStatus(alerta, 'EM_ANALISE')"
                   class="rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white"
                 >
                   Marcar em análise
@@ -413,6 +404,13 @@ onMounted(carregarAlertas)
                 </button>
               </div>
             </div>
+
+            <RouterLink
+              :to="{ name: 'alertas' }"
+              class="mt-1 block text-center text-sm font-medium text-blue-700 hover:underline"
+            >
+              Ver todos os alertas
+            </RouterLink>
           </div>
         </div>
           <RouterLink

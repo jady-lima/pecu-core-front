@@ -4,6 +4,7 @@ export interface Vacina {
   fabricante: string
   carenciaDias: number
   intervaloDoseDias: number | null
+  exigidaParaTransito: boolean
 }
 
 export interface VacinaPayload {
@@ -11,4 +12,5 @@ export interface VacinaPayload {
   fabricante: string
   carenciaDias: number
   intervaloDoseDias: number | null
+  exigidaParaTransito: boolean
 }

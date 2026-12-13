@@ -44,6 +44,10 @@ export const useAplicacaoStore = defineStore('aplicacao', () => {
   /** Unidade do indicador: "kg/dia". */
   const unidadeIndicador = computed(() => aplicacao.value?.unidadeIndicador ?? 'kg/dia')
 
+  const escalaCondicaoCorporal = computed<EscalaCondicaoCorporal>(() =>
+    ESCALAS_CONDICAO_CORPORAL[aplicacao.value?.codigo ?? ''] ?? ESCALA_PADRAO,
+  )
+
   return {
     aplicacao,
     carregarAplicacao,
@@ -52,8 +56,22 @@ export const useAplicacaoStore = defineStore('aplicacao', () => {
     identificadorRotulo,
     indicador,
     unidadeIndicador,
+    escalaCondicaoCorporal,
   }
 })
+
+export interface EscalaCondicaoCorporal {
+  minimo: number
+  maximo: number
+  passo: number
+}
+
+const ESCALA_PADRAO: EscalaCondicaoCorporal = { minimo: 1, maximo: 5, passo: 0.5 }
+
+const ESCALAS_CONDICAO_CORPORAL: Record<string, EscalaCondicaoCorporal> = {
+  BOVINOS: ESCALA_PADRAO,
+  EQUINOS: { minimo: 1, maximo: 9, passo: 0.5 },
+}
 
 function capitalizar(texto: string) {
   return texto.charAt(0).toUpperCase() + texto.slice(1)

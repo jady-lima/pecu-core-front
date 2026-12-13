@@ -3,6 +3,7 @@ import type {
   AtualizarPropriedadePayload,
   NovaPropriedadePayload,
   Propriedade,
+  SugestaoReagrupamento,
 } from '@/types/propriedade'
 import type { Usuario } from '@/types/usuario'
 
@@ -37,5 +38,9 @@ export const propriedadeService = {
 
   desvincularVeterinario(id: number | string, veterinarioId: number) {
     return http.delete<void>(`/propriedades/${id}/veterinarios/${veterinarioId}`)
+  },
+
+  listSugestoesReagrupamento(id: number | string) {
+    return http.get<SugestaoReagrupamento[]>(`/propriedades/${id}/sugestoes-reagrupamento`)
   },
 }

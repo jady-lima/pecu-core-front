@@ -34,3 +34,13 @@ export interface CustoPayload {
   loteId: number | null
   propriedadeId: number | null
 }
+
+export interface RateioCusto {
+  animalId: number
+  brinco: number
+  total: number
+  custoDireto: number
+  custoRateadoLote: number
+  custoRateadoPropriedade: number
+  totalPorTipo: Partial<Record<TipoCusto, number>>
+}

@@ -1,4 +1,5 @@
 import type { FinalidadeLote } from '@/types/lote'
+import type { SituacaoGeralAnimal } from '@/types/analiseIA'
 
 export type SexoAnimal = 'Macho' | 'Femea'
 
@@ -31,6 +32,8 @@ export interface Animal {
   sexo: SexoAnimal
   loteId: number
   status: StatusAnimal
+  situacaoGeral: SituacaoGeralAnimal | null
+  dataUltimaAvaliacao: string | null
 }
 
 export interface FichaAnimal {

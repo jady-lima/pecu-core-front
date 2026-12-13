@@ -31,7 +31,7 @@
             v-model="brinco"
             :options="opcoesAnimal"
             :disabled="propriedadeId === null"
-            :placeholder="propriedadeId === null ? 'Escolha a propriedade primeiro' : 'Digite o brinco'"
+            :placeholder="propriedadeId === null ? 'Escolha a propriedade primeiro' : `Digite o ${aplicacao.identificador}`"
             texto-vazio="Nenhum animal encontrado nesta propriedade."
             @change="selecionarAnimal"
           />
@@ -130,6 +130,26 @@
             Não pode ser anterior a {{ formatarData(dataMinima) }}{{ ultimaPesagem ? ' (última pesagem)' : ' (nascimento)' }}.
           </p>
         </div>
+
+        <div>
+          <label class="mb-1 block text-sm font-medium text-slate-700">
+            Escore de condição corporal
+            <span class="font-normal text-slate-400">- opcional</span>
+          </label>
+
+          <input
+            v-model.number="escoreCorporal"
+            type="number"
+            :min="escala.minimo"
+            :max="escala.maximo"
+            :step="escala.passo"
+            class="w-full rounded-md border border-slate-300 px-3 py-2"
+          />
+
+          <p class="mt-1 text-xs text-slate-500">
+            Escala de {{ formatarNumero(escala.minimo) }} a {{ formatarNumero(escala.maximo) }}, de {{ formatarNumero(escala.passo) }} em {{ formatarNumero(escala.passo) }}.
+          </p>
+        </div>
       </div>
 
       <div class="mt-5">
@@ -184,7 +204,8 @@
               <th class="px-4 py-3 font-medium">Data</th>
               <th class="px-4 py-3 font-medium">Peso</th>
               <th class="px-4 py-3 font-medium">Variação</th>
-              <th class="px-4 py-3 font-medium">GMD</th>
+              <th class="px-4 py-3 font-medium">{{ aplicacao.indicador }}</th>
+              <th class="px-4 py-3 font-medium">ECC</th>
             </tr>
           </thead>
 
@@ -206,7 +227,11 @@
               </td>
 
               <td class="px-4 py-3 text-slate-700">
-                {{ item.pesagem.indiceDesempenho === null ? '-' : `${formatarNumero(item.pesagem.indiceDesempenho, 3)} kg/dia` }}
+                {{ item.pesagem.indiceDesempenho === null ? '-' : `${formatarNumero(item.pesagem.indiceDesempenho, 3)} ${aplicacao.unidadeIndicador}` }}
+              </td>
+
+              <td class="px-4 py-3 text-slate-700">
+                {{ item.pesagem.escoreCorporal === null ? '-' : formatarNumero(item.pesagem.escoreCorporal, 1) }}
               </td>
             </tr>
           </tbody>
@@ -229,6 +254,7 @@ import { animalService } from '@/services/animalService'
 import { loteService } from '@/services/loteService'
 import { pesagemService } from '@/services/pesagemService'
 import { propriedadeService } from '@/services/propriedadeService'
+import { useAplicacaoStore } from '@/stores/aplicacao'
 import { getApiErrorMessage } from '@/utils/apiErrors'
 import { dataHojeIso, formatarData, formatarNumero } from '@/utils/formatters'
 import { STATUS_ANIMAL_CLASSE, STATUS_ANIMAL_LABEL, type Animal } from '@/types/animal'
@@ -239,6 +265,8 @@ import type { OpcaoSelect } from '@/types/select'
 
 const route = useRoute()
 const router = useRouter()
+const aplicacao = useAplicacaoStore()
+const escala = computed(() => aplicacao.escalaCondicaoCorporal)
 
 const animais = ref<Animal[]>([])
 const lotes = ref<Lote[]>([])
@@ -256,6 +284,7 @@ const aviso = ref('')
 const propriedadeId = ref<number | null>(null)
 const brinco = ref<number | null>(null)
 const pesoAtual = ref<number | null>(null)
+const escoreCorporal = ref<number | ''>('')
 const dataPesagem = ref(dataHojeIso())
 const dataHoje = dataHojeIso()
 
@@ -300,7 +329,7 @@ const opcoesAnimal = computed<OpcaoSelect[]>(() =>
     .sort((a, b) => a.brinco - b.brinco)
     .map((animal) => ({
       value: animal.brinco,
-      label: `Brinco ${animal.brinco}`,
+      label: `${aplicacao.identificadorRotulo} ${animal.brinco}`,
       detalhe: `${nomeLote(animal.loteId)}${animal.status !== 'ATIVO' ? ` - ${STATUS_ANIMAL_LABEL[animal.status]}` : ''}`,
     })),
 )
@@ -318,6 +347,13 @@ function propriedadeDoLote(id: number): Propriedade | undefined {
 function classeVariacao(variacao: number | null): string {
   if (variacao === null || variacao === 0) return 'text-slate-700'
   return variacao > 0 ? 'text-green-700' : 'font-medium text-red-700'
+}
+
+function escoreValido(valor: number): boolean {
+  const { minimo, maximo, passo } = escala.value
+  const passos = (valor - minimo) / passo
+
+  return valor >= minimo && valor <= maximo && Math.abs(passos - Math.round(passos)) < 1e-9
 }
 
 function limparMensagens() {
@@ -355,6 +391,7 @@ function trocarPropriedade() {
 async function selecionarAnimal() {
   limparMensagens()
   pesoAtual.value = null
+  escoreCorporal.value = ''
   dataPesagem.value = dataHoje
 
   router.replace({ query: brinco.value === null ? {} : { brinco: String(brinco.value) } })
@@ -370,6 +407,13 @@ async function salvarPesagem() {
     return
   }
 
+  const escore = typeof escoreCorporal.value === 'number' ? escoreCorporal.value : null
+
+  if (escore !== null && !escoreValido(escore)) {
+    erro.value = `O escore de condição corporal deve ir de ${formatarNumero(escala.value.minimo)} a ${formatarNumero(escala.value.maximo)}, de ${formatarNumero(escala.value.passo)} em ${formatarNumero(escala.value.passo)}.`
+    return
+  }
+
   salvando.value = true
 
   try {
@@ -377,11 +421,13 @@ async function salvarPesagem() {
       brinco: brinco.value,
       pesoAtual: pesoAtual.value,
       dataPesagem: dataPesagem.value,
+      escoreCorporal: escore,
     })
 
     sucesso.value = 'Pesagem registrada com sucesso.'
     aviso.value = resultado.aviso ?? ''
     pesoAtual.value = null
+    escoreCorporal.value = ''
     dataPesagem.value = dataHoje
 
     const [dadosAnimais] = await Promise.all([animalService.listAll(), carregarHistorico()])

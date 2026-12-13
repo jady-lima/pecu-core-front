@@ -65,6 +65,24 @@ const router = createRouter({
       meta: { roles: ['ADMIN'] },
     },
     {
+      path: '/propriedades/:id/regras-alerta',
+      name: 'propriedades-regras-alerta',
+      component: () => import('@/views/alertas/RegraAlertaView.vue'),
+      meta: { roles: ['ADMIN', 'PRODUTOR'] },
+    },
+    {
+      path: '/propriedades/:id/reagrupamento',
+      name: 'propriedades-reagrupamento',
+      component: () => import('@/views/propriedades/ReagrupamentoView.vue'),
+      meta: { roles: ['ADMIN', 'PRODUTOR', 'VETERINARIO'] },
+    },
+    {
+      path: '/alertas',
+      name: 'alertas',
+      component: () => import('@/views/alertas/AlertaView.vue'),
+      meta: { roles: ['ADMIN', 'PRODUTOR', 'VETERINARIO'] },
+    },
+    {
       path: '/lotes',
       name: 'lotes',
       component: () => import('@/views/lotes/LoteView.vue'),

@@ -1,5 +1,5 @@
 import { http } from '@/services/http'
-import type { Custo, CustoPayload } from '@/types/custo'
+import type { Custo, CustoPayload, RateioCusto } from '@/types/custo'
 
 export const custoService = {
   listAll() {
@@ -16,5 +16,9 @@ export const custoService = {
 
   remove(id: number) {
     return http.delete<void>(`/custos/${id}`)
+  },
+
+  getRateioAnimal(animalId: number) {
+    return http.get<RateioCusto>(`/custos/animais/${animalId}/rateio`)
   },
 }

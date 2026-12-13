@@ -12,4 +12,5 @@ export interface PesagemPayload {
   brinco: number
   pesoAtual: number
   dataPesagem: string
+  escoreCorporal: number | null
 }

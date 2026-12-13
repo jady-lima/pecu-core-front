@@ -5,13 +5,26 @@ function extractMensagem(body: unknown): string | null {
     return null
   }
 
-  const mensagem = (body as Record<string, unknown>).mensagem
+  const dados = body as Record<string, unknown>
+  const mensagem = typeof dados.mensagem === 'string' ? dados.mensagem.trim() : ''
+  const campos = extractCampos(dados.campos)
 
-  if (typeof mensagem === 'string' && mensagem.trim() !== '') {
-    return mensagem
+  if (campos.length > 0) {
+    const detalhes = campos.join(' ')
+    return mensagem ? `${mensagem} ${detalhes}` : detalhes
   }
 
-  return null
+  return mensagem || null
+}
+
+function extractCampos(campos: unknown): string[] {
+  if (!Array.isArray(campos)) {
+    return []
+  }
+
+  return campos
+    .map((campo) => (campo && typeof campo === 'object' ? (campo as Record<string, unknown>).mensagem : null))
+    .filter((texto): texto is string => typeof texto === 'string' && texto.trim() !== '')
 }
 
 export function getApiErrorMessage(err: unknown, fallback: string): string {

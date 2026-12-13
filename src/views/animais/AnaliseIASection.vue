@@ -6,13 +6,28 @@
           Análise com IA
         </h3>
 
-        <p class="mt-1 text-sm text-slate-500">
+        <p v-if="modoLote" class="mt-1 text-sm text-slate-500">
+          A análise do Lote {{ numeroLote }} usa dados agregados dos animais ativos: desempenho, condição corporal, sanidade, alertas e meta do lote.
+        </p>
+
+        <p v-else class="mt-1 text-sm text-slate-500">
           A análise individual usa as pesagens, alimentação, vacinas, medicamentos e metas deste animal.
           A comparativa confronta esses dados com os demais animais do Lote {{ numeroLote }}.
         </p>
       </div>
 
-      <div class="flex shrink-0 flex-wrap gap-2">
+      <div v-if="modoLote" class="flex shrink-0 flex-wrap gap-2">
+        <button
+          type="button"
+          :disabled="gerando !== null || carregando"
+          @click="gerar('LOTE')"
+          class="rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-teal-600 disabled:opacity-60"
+        >
+          {{ gerando === 'LOTE' ? 'Gerando análise...' : 'Gerar análise do lote' }}
+        </button>
+      </div>
+
+      <div v-else class="flex shrink-0 flex-wrap gap-2">
         <button
           type="button"
           :disabled="gerando !== null || carregando"
@@ -34,7 +49,7 @@
     </div>
 
     <p v-if="gerando" class="mt-4 text-sm text-blue-700">
-      {{ gerando === 'COMPARATIVA' ? `Comparando o animal com os demais do Lote ${numeroLote}.` : 'Analisando os dados do animal.' }}
+      {{ mensagemGerando }}
       A análise pode levar alguns segundos.
     </p>
 
@@ -56,7 +71,7 @@
         v-if="analises.length === 0"
         class="mt-4 text-sm text-slate-500"
       >
-        Nenhuma análise gerada para este animal ainda.
+        Nenhuma análise gerada para {{ modoLote ? 'este lote' : 'este animal' }} ainda.
       </p>
 
       <div v-else class="mt-5">
@@ -190,6 +205,13 @@
           Esta análise compara o desempenho deste animal com os demais animais do mesmo lote.
         </p>
 
+        <p
+          v-else-if="analiseAberta.tipo === 'LOTE'"
+          class="rounded-md bg-teal-50 px-4 py-3 text-sm text-teal-800 ring-1 ring-teal-200"
+        >
+          Esta análise avalia o Lote {{ analiseAberta.numeroLote ?? numeroLote }} como um todo, a partir de dados agregados dos animais.
+        </p>
+
         <div>
           <h4 class="text-sm font-semibold text-slate-900">Resumo</h4>
           <p class="mt-1 text-sm leading-6 text-slate-700">{{ analiseAberta.relatorio.resumo }}</p>
@@ -237,10 +259,25 @@ import {
   type TipoAnalise,
 } from '@/types/analiseIA'
 
-const props = defineProps<{
-  animalId: number
-  numeroLote: number
-}>()
+const props = withDefaults(
+  defineProps<{
+    animalId?: number | null
+    loteId?: number | null
+    numeroLote: number
+  }>(),
+  {
+    animalId: null,
+    loteId: null,
+  },
+)
+
+const modoLote = computed(() => props.animalId === null && props.loteId !== null)
+
+const mensagemGerando = computed(() => {
+  if (gerando.value === 'LOTE') return `Analisando os dados do Lote ${props.numeroLote}.`
+  if (gerando.value === 'COMPARATIVA') return `Comparando o animal com os demais do Lote ${props.numeroLote}.`
+  return 'Analisando os dados do animal.'
+})
 
 interface ErroAnalise {
   tipo: 'dados' | 'servico' | 'outro'
@@ -288,6 +325,7 @@ function traduzirErro(err: unknown, tipoAnalise: TipoAnalise): ErroAnalise {
       ? 'Não foi possível comparar com o lote'
       : 'Dados insuficientes para análise'
 
+
     return { tipo: 'dados', titulo, mensagem }
   }
 
@@ -332,14 +370,18 @@ function voltarParaLista() {
   analiseAberta.value = null
 }
 
+function gerarPorTipo(tipoAnalise: TipoAnalise): Promise<AnaliseIA> {
+  if (tipoAnalise === 'LOTE') return analiseService.gerarLote(props.loteId!)
+  if (tipoAnalise === 'COMPARATIVA') return analiseService.gerarComparativa(props.animalId!)
+  return analiseService.gerarIndividual(props.animalId!)
+}
+
 async function gerar(tipoAnalise: TipoAnalise) {
   erro.value = null
   gerando.value = tipoAnalise
 
   try {
-    const nova = tipoAnalise === 'COMPARATIVA'
-      ? await analiseService.gerarComparativa(props.animalId)
-      : await analiseService.gerarIndividual(props.animalId)
+    const nova = await gerarPorTipo(tipoAnalise)
     analises.value = ordenar([nova, ...analises.value.filter((analise) => analise.id !== nova.id)])
     analiseAberta.value = nova
     modo.value = 'detalhe'
@@ -353,9 +395,13 @@ async function gerar(tipoAnalise: TipoAnalise) {
 
 onMounted(async () => {
   try {
-    analises.value = ordenar(await analiseService.listByAnimal(props.animalId))
+    const lista = modoLote.value
+      ? await analiseService.listByLote(props.loteId!)
+      : await analiseService.listByAnimal(props.animalId!)
+
+    analises.value = ordenar(lista)
   } catch (err) {
-    console.error('Falha ao carregar análises do animal', err)
+    console.error('Falha ao carregar análises', err)
     erro.value = {
       tipo: 'outro',
       titulo: 'Erro ao carregar análises',

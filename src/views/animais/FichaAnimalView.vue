@@ -1,6 +1,6 @@
 <template>
   <PageLayout
-    :titulo="ficha ? `Ficha do animal - brinco ${ficha.brinco}` : 'Ficha do animal'"
+    :titulo="ficha ? `Ficha do animal - ${aplicacao.identificador} ${ficha.brinco}` : 'Ficha do animal'"
     subtitulo="Cadastros"
     :voltar-para="{ name: 'animais' }"
   >
@@ -33,16 +33,27 @@
       <section class="rounded-lg bg-white p-6 shadow-sm ring-1 ring-slate-200">
         <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div class="flex items-center gap-3">
-            <span class="text-3xl">🐄</span>
+            <span class="text-3xl">{{ aplicacao.aplicacao?.codigo === 'EQUINOS' ? '🐴' : '🐄' }}</span>
 
             <div>
-              <p class="text-xl font-semibold text-slate-900">Brinco {{ ficha.brinco }}</p>
-              <span
-                class="mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium"
-                :class="STATUS_ANIMAL_CLASSE[ficha.status]"
-              >
-                {{ STATUS_ANIMAL_LABEL[ficha.status] }}
-              </span>
+              <p class="text-xl font-semibold text-slate-900">{{ aplicacao.identificadorRotulo }} {{ ficha.brinco }}</p>
+              <div class="mt-1 flex flex-wrap gap-2">
+                <span
+                  class="inline-block rounded-full px-2 py-0.5 text-xs font-medium"
+                  :class="STATUS_ANIMAL_CLASSE[ficha.status]"
+                >
+                  {{ STATUS_ANIMAL_LABEL[ficha.status] }}
+                </span>
+
+                <span
+                  v-if="animal?.situacaoGeral"
+                  class="inline-block rounded-full px-2 py-0.5 text-xs font-medium"
+                  :class="SITUACAO_GERAL_CLASSE[animal.situacaoGeral]"
+                  :title="animal.dataUltimaAvaliacao ? `Última análise com IA em ${formatarDataHora(animal.dataUltimaAvaliacao)}` : undefined"
+                >
+                  IA: {{ SITUACAO_GERAL_LABEL[animal.situacaoGeral] }}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -98,6 +109,42 @@
         </dl>
       </section>
 
+      <section
+        v-if="alertasAtivos.length > 0"
+        class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-red-200"
+      >
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <h3 class="font-semibold text-slate-900">
+            Alertas ativos
+            <span class="ml-1 rounded-full bg-red-100 px-2 text-xs font-medium text-red-800">{{ alertasAtivos.length }}</span>
+          </h3>
+
+          <RouterLink
+            :to="{ name: 'alertas' }"
+            class="text-sm font-medium text-blue-700 hover:underline"
+          >
+            Ver alertas
+          </RouterLink>
+        </div>
+
+        <ul class="space-y-2">
+          <li
+            v-for="alerta in alertasAtivos"
+            :key="alerta.id"
+            class="flex flex-col gap-1 rounded-md bg-slate-50 px-3 py-2 text-sm md:flex-row md:items-center md:justify-between"
+          >
+            <span>
+              <strong class="text-slate-900">{{ descricaoTipoAlerta(alerta.tipo) }}</strong>
+              <span class="text-slate-600"> - {{ alerta.mensagem }}</span>
+            </span>
+
+            <span class="shrink-0 text-xs font-bold" :class="SEVERIDADE_ALERTA_CLASSE[alerta.severidade]">
+              {{ SEVERIDADE_ALERTA_LABEL[alerta.severidade] ?? alerta.severidade }}
+            </span>
+          </li>
+        </ul>
+      </section>
+
       <section class="grid gap-4 md:grid-cols-3">
         <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200">
           <p class="text-sm text-slate-500">Carência</p>
@@ -108,7 +155,7 @@
             {{ fimCarencia ? `Até ${formatarData(fimCarencia)}` : 'Liberado' }}
           </p>
           <p class="mt-1 text-xs text-slate-500">
-            {{ fimCarencia ? 'Não pode ser vendido nem abatido.' : 'Sem carência de vacina ou medicamento.' }}
+            {{ fimCarencia ? 'Venda (e abate, onde houver) bloqueados até lá.' : 'Sem carência de vacina ou medicamento.' }}
           </p>
         </div>
 
@@ -131,7 +178,7 @@
             {{ ultimaPesagem ? formatarData(ultimaPesagem.dataPesagem) : 'Sem pesagens' }}
           </p>
           <p v-if="ultimaPesagem?.indiceDesempenho != null" class="mt-1 text-xs text-slate-500">
-                      GMD {{ formatarNumero(ultimaPesagem.indiceDesempenho, 3) }} kg/dia
+            {{ aplicacao.indicador }} {{ formatarNumero(ultimaPesagem.indiceDesempenho, 3) }} {{ aplicacao.unidadeIndicador }}
           </p>
         </div>
       </section>
@@ -162,7 +209,8 @@
                 <tr>
                   <th class="px-4 py-3 font-medium">Data</th>
                   <th class="px-4 py-3 font-medium">Peso</th>
-                  <th class="px-4 py-3 font-medium">GMD</th>
+                  <th class="px-4 py-3 font-medium">{{ aplicacao.indicador }}</th>
+                  <th class="px-4 py-3 font-medium">ECC</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-200">
@@ -170,7 +218,10 @@
                   <td class="px-4 py-3 text-slate-700">{{ formatarData(item.dataPesagem) }}</td>
                   <td class="px-4 py-3 font-medium text-slate-900">{{ formatarNumero(item.peso) }} kg</td>
                   <td class="px-4 py-3 text-slate-700">
-                                        {{ item.indiceDesempenho === null ? '-' : `${formatarNumero(item.indiceDesempenho, 3)} kg/dia` }}
+                    {{ item.indiceDesempenho === null ? '-' : `${formatarNumero(item.indiceDesempenho, 3)} ${aplicacao.unidadeIndicador}` }}
+                  </td>
+                  <td class="px-4 py-3 text-slate-700">
+                    {{ item.escoreCorporal === null ? '-' : formatarNumero(item.escoreCorporal, 1) }}
                   </td>
                 </tr>
               </tbody>
@@ -278,8 +329,39 @@
               </tfoot>
             </table>
             <p v-else class="text-slate-500">Nenhum custo lançado diretamente para este animal.</p>
+
+            <div v-if="rateio" class="mt-4 rounded-md bg-slate-50 p-4">
+              <h4 class="text-sm font-semibold text-slate-900">Custo total com rateio</h4>
+
+              <dl class="mt-3 grid gap-3 text-sm sm:grid-cols-4">
+                <div>
+                  <dt class="text-xs text-slate-500">Direto do animal</dt>
+                  <dd class="font-medium text-slate-900">{{ formatarMoeda(rateio.custoDireto) }}</dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-slate-500">Rateio do lote</dt>
+                  <dd class="font-medium text-slate-900">{{ formatarMoeda(rateio.custoRateadoLote) }}</dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-slate-500">Rateio da propriedade</dt>
+                  <dd class="font-medium text-slate-900">{{ formatarMoeda(rateio.custoRateadoPropriedade) }}</dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-slate-500">Total</dt>
+                  <dd class="text-base font-semibold text-slate-900">{{ formatarMoeda(rateio.total) }}</dd>
+                </div>
+              </dl>
+
+              <p v-if="rateioPorTipo.length > 0" class="mt-3 text-xs text-slate-600">
+                Por tipo:
+                <span v-for="(item, indice) in rateioPorTipo" :key="item.tipo">
+                  {{ indice > 0 ? ' · ' : '' }}{{ TIPO_CUSTO_LABEL[item.tipo] }} {{ formatarMoeda(item.valor) }}
+                </span>
+              </p>
+            </div>
+
             <p class="mt-2 text-xs text-slate-500">
-              Custos lançados para o lote ou a propriedade não aparecem aqui.
+              A tabela mostra só os custos lançados para o animal. O rateio divide os custos do lote e da propriedade entre os animais.
             </p>
           </div>
         </div>
@@ -303,6 +385,8 @@ import PageLayout from '@/components/PageLayout.vue'
 import AnaliseIASection from '@/views/animais/AnaliseIASection.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useFasesLoteStore } from '@/stores/fasesLote'
+import { useAplicacaoStore } from '@/stores/aplicacao'
+import { alertaService } from '@/services/alertaService'
 import { alimentacaoService } from '@/services/alimentacaoService'
 import { animalService } from '@/services/animalService'
 import { custoService } from '@/services/custoService'
@@ -310,15 +394,30 @@ import { medicamentoService } from '@/services/medicamentoService'
 import { pesagemService } from '@/services/pesagemService'
 import { vacinacaoService } from '@/services/vacinacaoService'
 import { getApiErrorMessage } from '@/utils/apiErrors'
-import { dataHojeIso, formatarData, formatarMoeda, formatarNumero } from '@/utils/formatters'
+import { dataHojeIso, formatarData, formatarDataHora, formatarMoeda, formatarNumero } from '@/utils/formatters'
+import {
+  SEVERIDADE_ALERTA_CLASSE,
+  SEVERIDADE_ALERTA_LABEL,
+  alertaAtivo,
+  descricaoTipoAlerta,
+  type Alerta,
+} from '@/types/alerta'
+import { SITUACAO_GERAL_CLASSE, SITUACAO_GERAL_LABEL } from '@/types/analiseIA'
 import { TIPO_ALIMENTACAO_LABEL, type Alimentacao } from '@/types/alimentacao'
 import {
   SEXO_ANIMAL_LABEL,
   STATUS_ANIMAL_CLASSE,
   STATUS_ANIMAL_LABEL,
+  type Animal,
   type FichaAnimal,
 } from '@/types/animal'
-import { ORIGEM_CUSTO_LABEL, TIPO_CUSTO_LABEL, type Custo } from '@/types/custo'
+import {
+  ORIGEM_CUSTO_LABEL,
+  TIPO_CUSTO_LABEL,
+  type Custo,
+  type RateioCusto,
+  type TipoCusto,
+} from '@/types/custo'
 import type { Medicamento } from '@/types/medicamento'
 import type { Pesagem } from '@/types/pesagem'
 import type { Vacinacao } from '@/types/vacinacao'
@@ -341,9 +440,13 @@ const ACOES = [
 
 const auth = useAuthStore()
 const fasesLote = useFasesLoteStore()
+const aplicacao = useAplicacaoStore()
 const route = useRoute()
 
 const ficha = ref<FichaAnimal | null>(null)
+const animal = ref<Animal | null>(null)
+const alertas = ref<Alerta[]>([])
+const rateio = ref<RateioCusto | null>(null)
 const pesagens = ref<Pesagem[]>([])
 const alimentacoes = ref<Alimentacao[]>([])
 const vacinacoes = ref<Vacinacao[]>([])
@@ -371,6 +474,14 @@ const custosDoAnimal = computed(() =>
   custos.value
     .filter((custo) => custo.animalId === ficha.value?.id)
     .sort((a, b) => b.data.localeCompare(a.data)),
+)
+
+const alertasAtivos = computed(() => alertas.value.filter(alertaAtivo))
+
+const rateioPorTipo = computed(() =>
+  Object.entries(rateio.value?.totalPorTipo ?? {})
+    .filter(([, valor]) => typeof valor === 'number' && valor > 0)
+    .map(([tipo, valor]) => ({ tipo: tipo as TipoCusto, valor: valor as number })),
 )
 
 const totalCustos = computed(() =>
@@ -440,6 +551,21 @@ onMounted(async () => {
   }
 
   const brinco = ficha.value.brinco
+  const animalId = ficha.value.id
+
+  animalService.getById(animalId)
+    .then((dados) => { animal.value = dados })
+    .catch((err) => console.error('Falha ao carregar a situação do animal', err))
+
+  alertaService.listarAlertas({ animalId })
+    .then((dados) => { alertas.value = dados })
+    .catch((err) => console.error('Falha ao carregar os alertas do animal', err))
+
+  if (auth.isProdutor) {
+    custoService.getRateioAnimal(animalId)
+      .then((dados) => { rateio.value = dados })
+      .catch((err) => console.error('Falha ao carregar o rateio de custos do animal', err))
+  }
 
   try {
     const [dadosPesagens, dadosAlimentacoes, dadosVacinacoes, dadosMedicamentos, dadosCustos] =

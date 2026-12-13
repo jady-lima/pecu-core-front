@@ -239,6 +239,24 @@
         </p>
       </form>
 
+      <div v-if="loteAnalise" id="analise-lote" class="space-y-2">
+        <div class="flex justify-end">
+          <button
+            type="button"
+            @click="loteAnalise = null"
+            class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+          >
+            Fechar análise
+          </button>
+        </div>
+
+        <AnaliseIASection
+          :key="loteAnalise.id"
+          :lote-id="loteAnalise.id"
+          :numero-lote="loteAnalise.numero"
+        />
+      </div>
+
       <section>
       <h3 class="mb-3 text-lg font-semibold text-slate-900">
         Lotes cadastrados
@@ -262,7 +280,7 @@
               <th class="px-4 py-3 font-medium">Data de criação</th>
               <th class="px-4 py-3 font-medium">Propriedade</th>
               <th v-if="auth.isAdmin" class="px-4 py-3 font-medium">Produtor</th>
-              <th v-if="podeEditar" class="px-4 py-3 font-medium">Ações</th>
+              <th class="px-4 py-3 font-medium">Ações</th>
             </tr>
           </thead>
 
@@ -314,9 +332,18 @@
                 {{ nomeProdutor(propriedadePorId.get(lote.propriedadeId)?.usuarioId ?? null) }}
               </td>
 
-              <td v-if="podeEditar" class="px-4 py-3">
+              <td class="px-4 py-3">
                 <div class="flex gap-2">
                   <button
+                    type="button"
+                    @click="abrirAnalise(lote)"
+                    class="whitespace-nowrap rounded-md bg-teal-100 px-3 py-1 text-xs font-medium text-teal-800 hover:bg-teal-200"
+                  >
+                    Análise IA
+                  </button>
+
+                  <button
+                    v-if="podeEditar"
                     type="button"
                     @click="editarLote(lote)"
                     class="rounded-md bg-slate-200 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-300"
@@ -325,6 +352,7 @@
                   </button>
 
                   <button
+                    v-if="podeEditar"
                     type="button"
                     @click="abrirMeta(lote)"
                     class="rounded-md bg-blue-100 px-3 py-1 text-xs font-medium text-blue-800 hover:bg-blue-200"
@@ -333,6 +361,7 @@
                   </button>
 
                   <button
+                    v-if="podeEditar"
                     type="button"
                     @click="excluirLote(lote)"
                     class="rounded-md bg-red-100 px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-200"
@@ -354,8 +383,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import PageLayout from '@/components/PageLayout.vue'
+import AnaliseIASection from '@/views/animais/AnaliseIASection.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useAplicacaoStore } from '@/stores/aplicacao'
 import { useFasesLoteStore } from '@/stores/fasesLote'
@@ -398,6 +428,13 @@ const propriedadeId = ref<number | null>(null)
 
 const metasFase = ref<MetaDesempenho[]>([])
 const loteMeta = ref<Lote | null>(null)
+const loteAnalise = ref<Lote | null>(null)
+
+async function abrirAnalise(lote: Lote) {
+  loteAnalise.value = lote
+  await nextTick()
+  document.getElementById('analise-lote')?.scrollIntoView({ behavior: 'smooth' })
+}
 const metaMinima = ref<number | ''>('')
 const metaMaxima = ref<number | ''>('')
 const salvandoMeta = ref(false)

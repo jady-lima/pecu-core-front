@@ -49,6 +49,25 @@
             />
           </div>
 
+          <div>
+            <label class="mb-1 block text-sm font-medium text-slate-700">
+              Frequência de pesagem (dias)
+              <span class="font-normal text-slate-400">- opcional</span>
+            </label>
+
+            <input
+              v-model.number="frequenciaPesagemDias"
+              type="number"
+              min="1"
+              step="1"
+              class="w-full rounded-md border border-slate-300 px-3 py-2"
+            />
+
+            <p class="mt-1 text-xs text-slate-500">
+              Intervalo esperado entre pesagens. Usado no alerta de pesagem atrasada; em branco, vale o padrão do sistema.
+            </p>
+          </div>
+
           <div v-if="auth.isAdmin">
             <label class="mb-1 block text-sm font-medium text-slate-700">
               Produtor (dono)
@@ -129,8 +148,9 @@
             <tr>
               <th class="px-4 py-3 font-medium">Nome</th>
               <th class="px-4 py-3 font-medium">Localização</th>
+              <th class="px-4 py-3 font-medium">Pesagem</th>
               <th v-if="auth.isAdmin" class="px-4 py-3 font-medium">Produtor</th>
-              <th v-if="podeEditar" class="px-4 py-3 font-medium">Ações</th>
+              <th class="px-4 py-3 font-medium">Ações</th>
             </tr>
           </thead>
 
@@ -144,13 +164,33 @@
                 {{ propriedade.localizacao }}
               </td>
 
+              <td class="whitespace-nowrap px-4 py-3 text-slate-700">
+                {{ propriedade.frequenciaPesagemDias ? `a cada ${propriedade.frequenciaPesagemDias} dia(s)` : 'Padrão do sistema' }}
+              </td>
+
               <td v-if="auth.isAdmin" class="px-4 py-3 text-slate-700">
                 {{ nomeProdutor(propriedade.usuarioId) }}
               </td>
 
-              <td v-if="podeEditar" class="px-4 py-3">
-                <div class="flex gap-2">
+              <td class="px-4 py-3">
+                <div class="flex flex-wrap gap-2">
+                  <RouterLink
+                    :to="{ name: 'propriedades-reagrupamento', params: { id: propriedade.id } }"
+                    class="rounded-md bg-blue-100 px-3 py-1 text-xs font-medium text-blue-800 hover:bg-blue-200"
+                  >
+                    Reagrupamento
+                  </RouterLink>
+
+                  <RouterLink
+                    v-if="podeEditar"
+                    :to="{ name: 'propriedades-regras-alerta', params: { id: propriedade.id } }"
+                    class="whitespace-nowrap rounded-md bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800 hover:bg-amber-200"
+                  >
+                    Regras de alerta
+                  </RouterLink>
+
                   <button
+                    v-if="podeEditar"
                     type="button"
                     @click="editarPropriedade(propriedade)"
                     class="rounded-md bg-slate-200 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-300"
@@ -167,6 +207,7 @@
                   </RouterLink>
 
                   <button
+                    v-if="podeEditar"
                     type="button"
                     @click="excluirPropriedade(propriedade)"
                     class="rounded-md bg-red-100 px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-200"
@@ -211,6 +252,7 @@ const sucesso = ref('')
 const editandoId = ref<number | null>(null)
 const nome = ref('')
 const localizacao = ref('')
+const frequenciaPesagemDias = ref<number | ''>('')
 const usuarioId = ref<number | null>(null)
 
 const produtores = computed(() =>
@@ -236,6 +278,7 @@ async function carregarUsuarios() {
 function limparFormulario() {
   nome.value = ''
   localizacao.value = ''
+  frequenciaPesagemDias.value = ''
   usuarioId.value = null
   editandoId.value = null
 }
@@ -249,6 +292,13 @@ async function salvarPropriedade() {
     return
   }
 
+  const frequencia = typeof frequenciaPesagemDias.value === 'number' ? frequenciaPesagemDias.value : null
+
+  if (frequencia !== null && (!Number.isInteger(frequencia) || frequencia < 1)) {
+    erro.value = 'A frequência de pesagem deve ser um número inteiro de dias maior que zero.'
+    return
+  }
+
   salvando.value = true
 
   try {
@@ -256,6 +306,7 @@ async function salvarPropriedade() {
       await propriedadeService.update(editandoId.value, {
         nome: nome.value,
         localizacao: localizacao.value,
+        frequenciaPesagemDias: frequencia,
       })
 
       sucesso.value = 'Propriedade atualizada com sucesso.'
@@ -263,6 +314,7 @@ async function salvarPropriedade() {
       const payload: NovaPropriedadePayload = {
         nome: nome.value,
         localizacao: localizacao.value,
+        frequenciaPesagemDias: frequencia,
       }
 
       if (auth.isAdmin && usuarioId.value !== null) {
@@ -291,6 +343,7 @@ function editarPropriedade(propriedade: Propriedade) {
   editandoId.value = propriedade.id
   nome.value = propriedade.nome
   localizacao.value = propriedade.localizacao
+  frequenciaPesagemDias.value = propriedade.frequenciaPesagemDias ?? ''
   usuarioId.value = propriedade.usuarioId
   erro.value = ''
   sucesso.value = ''

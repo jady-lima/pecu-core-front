@@ -22,12 +22,12 @@
 
       <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200">
-          <p class="text-sm text-slate-500">Ganho médio diário</p>
+          <p class="text-sm text-slate-500">{{ aplicacao.indicador }} médio</p>
           <p class="mt-1 text-2xl font-semibold text-slate-900">
-            {{ gmdMedio === null ? '-' : `${formatarNumero(gmdMedio)} kg/dia` }}
+            {{ gmdMedio === null ? '-' : `${formatarNumero(gmdMedio)} ${aplicacao.unidadeIndicador}` }}
           </p>
           <p class="mt-1 text-xs text-slate-500">
-            Média do GMD dos animais com histórico suficiente
+            Média do {{ aplicacao.indicador }} histórico dos animais com histórico suficiente
           </p>
         </div>
 
@@ -146,7 +146,7 @@
                   :fill="serie.cor"
                 >
                   <title>
-                    Brinco {{ serie.brinco }} — {{ formatarData(ponto.data) }}:
+                    {{ aplicacao.identificadorRotulo }} {{ serie.brinco }} — {{ formatarData(ponto.data) }}:
                     {{ formatarNumero(ponto.peso) }} kg
                   </title>
                 </circle>
@@ -164,7 +164,7 @@
                 class="inline-block h-3 w-3 rounded-full"
                 :style="{ backgroundColor: serie.cor }"
               />
-              Brinco {{ serie.brinco }}
+              {{ aplicacao.identificadorRotulo }} {{ serie.brinco }}
             </div>
           </div>
         </template>
@@ -198,7 +198,7 @@
               :key="historico.animal.id"
               :value="historico.animal.brinco"
             >
-              Brinco {{ historico.animal.brinco }}
+              {{ aplicacao.identificadorRotulo }} {{ historico.animal.brinco }}
             </option>
           </select>
         </div>
@@ -220,14 +220,61 @@
             </div>
 
             <div class="rounded-md bg-slate-50 p-3">
-              <p class="text-xs text-slate-500">GMD histórico</p>
+              <p class="text-xs text-slate-500">{{ aplicacao.indicador }} histórico</p>
               <p class="mt-1 text-lg font-semibold text-slate-900">
                 {{
                   gmdSelecionado === null
                     ? '-'
-                    : `${formatarNumero(gmdSelecionado)} kg/dia`
+                    : `${formatarNumero(gmdSelecionado)} ${aplicacao.unidadeIndicador}`
                 }}
               </p>
+            </div>
+          </div>
+
+          <div class="mb-4 rounded-md border border-slate-200 p-4">
+            <h4 class="text-sm font-semibold text-slate-900">Comparação com a meta</h4>
+
+            <p v-if="carregandoComparacao" class="mt-2 text-sm text-slate-500">
+              Comparando com a meta...
+            </p>
+
+            <p v-else-if="erroComparacao" class="mt-2 text-sm text-slate-500">
+              {{ erroComparacao }}
+            </p>
+
+            <div v-else-if="comparacao" class="mt-3 grid gap-3 sm:grid-cols-4">
+              <div>
+                <p class="text-xs text-slate-500">{{ comparacao.indicador }} atual</p>
+                <p class="mt-1 font-semibold text-slate-900">
+                  {{ formatarNumero(comparacao.indiceAtual, 3) }} {{ comparacao.unidade }}
+                </p>
+              </div>
+
+              <div>
+                <p class="text-xs text-slate-500">Meta ({{ fasesLote.descricaoFase(comparacao.fase) }})</p>
+                <p class="mt-1 font-semibold text-slate-900">
+                  {{ formatarMeta({ minimo: comparacao.indiceEsperado, maximo: comparacao.indiceEsperadoMaximo }, comparacao.unidade) }}
+                </p>
+              </div>
+
+              <div>
+                <p class="text-xs text-slate-500">Em relação ao mínimo</p>
+                <p class="mt-1 font-semibold text-slate-900">
+                  {{ comparacao.percentualDaMeta === null ? '-' : `${formatarNumero(comparacao.percentualDaMeta, 1)}% da meta` }}
+                </p>
+              </div>
+
+              <div>
+                <p class="text-xs text-slate-500">Resultado</p>
+                <span
+                  v-if="comparacao.resultadoMeta"
+                  class="mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium"
+                  :class="RESULTADO_META_CLASSE[comparacao.resultadoMeta]"
+                >
+                  {{ RESULTADO_META_LABEL[comparacao.resultadoMeta] }}
+                </span>
+                <p v-else class="mt-1 text-sm text-slate-500">Sem meta definida</p>
+              </div>
             </div>
           </div>
 
@@ -317,7 +364,7 @@
                   <tr>
                     <th class="px-4 py-3 font-medium">Data</th>
                     <th class="px-4 py-3 text-right font-medium">Peso</th>
-                    <th class="px-4 py-3 text-right font-medium">GMD</th>
+                    <th class="px-4 py-3 text-right font-medium">{{ aplicacao.indicador }}</th>
                   </tr>
                 </thead>
 
@@ -336,7 +383,7 @@
                     {{
                        pesagem.indiceDesempenho === null
                          ? '-'
-                         : `${formatarNumero(pesagem.indiceDesempenho)} kg/dia`
+                         : `${formatarNumero(pesagem.indiceDesempenho, 3)} ${aplicacao.unidadeIndicador}`
                     }}
                     </td>
                   </tr>
@@ -363,10 +410,11 @@
         </div>
 
         <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200">
-          <h3 class="font-semibold text-slate-900">GMD por animal</h3>
+          <h3 class="font-semibold text-slate-900">{{ aplicacao.indicador }} por animal</h3>
           <p class="mt-2 text-sm text-slate-600">
-            O GMD histórico é calculado pela diferença entre a primeira e a
-            última pesagem, dividida pelo número de dias entre elas.
+            O {{ aplicacao.indicador }} histórico é calculado pela diferença entre a primeira e a
+            última pesagem, dividida pelo número de dias entre elas. A comparação com a meta usa o
+            valor calculado pelo sistema e a meta do lote, da fase ou a padrão da aplicação.
           </p>
         </div>
       </section>
@@ -377,9 +425,18 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import PageLayout from '@/components/PageLayout.vue'
+import { useAplicacaoStore } from '@/stores/aplicacao'
+import { useFasesLoteStore } from '@/stores/fasesLote'
 import { animalService } from '@/services/animalService'
+import { desempenhoService } from '@/services/desempenhoService'
 import { pesagemService } from '@/services/pesagemService'
+import { formatarMeta } from '@/utils/meta'
 import type { Animal } from '@/types/animal'
+import {
+  RESULTADO_META_CLASSE,
+  RESULTADO_META_LABEL,
+  type ComparacaoDesempenho,
+} from '@/types/desempenho'
 import type { Pesagem } from '@/types/pesagem'
 import { getApiErrorMessage } from '@/utils/apiErrors'
 
@@ -421,6 +478,13 @@ const CORES_GRAFICO = [
   '#c026d3',
   '#0d9488',
 ]
+
+const aplicacao = useAplicacaoStore()
+const fasesLote = useFasesLoteStore()
+
+const comparacao = ref<ComparacaoDesempenho | null>(null)
+const carregandoComparacao = ref(false)
+const erroComparacao = ref('')
 
 const historicos = ref<HistoricoAnimal[]>([])
 const loading = ref(true)
@@ -636,10 +700,10 @@ const graficoIndividual = computed(() => {
   )
 })
 
-function formatarNumero(valor: number): string {
+function formatarNumero(valor: number, casas = 2): string {
   return valor.toLocaleString('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: Math.min(casas, 2),
+    maximumFractionDigits: casas,
   })
 }
 
@@ -711,9 +775,35 @@ async function carregarDesempenho() {
   }
 }
 
-watch(brincoSelecionado, () => {
-  // Os gráficos e indicadores individuais são atualizados pelos computed.
-})
+async function carregarComparacao(brinco: number | null) {
+  comparacao.value = null
+  erroComparacao.value = ''
 
-onMounted(carregarDesempenho)
+  if (brinco === null) {
+    return
+  }
+
+  carregandoComparacao.value = true
+
+  try {
+    const dados = await desempenhoService.comparar(brinco)
+
+    if (brincoSelecionado.value === brinco) {
+      comparacao.value = dados
+    }
+  } catch (err) {
+    if (brincoSelecionado.value === brinco) {
+      erroComparacao.value = getApiErrorMessage(err, 'Não foi possível comparar o desempenho com a meta.')
+    }
+  } finally {
+    carregandoComparacao.value = false
+  }
+}
+
+watch(brincoSelecionado, carregarComparacao)
+
+onMounted(() => {
+  fasesLote.carregarFases().catch((err) => console.error('Falha ao carregar as fases do lote', err))
+  carregarDesempenho()
+})
 </script>

@@ -9,7 +9,7 @@
     >
       <div class="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <h3 class="text-lg font-semibold text-slate-900">
-          {{ alimentacaoEditando ? `Editar alimentação - brinco ${alimentacaoEditando.brinco}` : 'Registrar alimentação' }}
+          {{ alimentacaoEditando ? `Editar alimentação - ${aplicacao.identificador} ${alimentacaoEditando.brinco}` : 'Registrar alimentação' }}
         </h3>
 
         <div v-if="!alimentacaoEditando" class="inline-flex rounded-md bg-slate-100 p-1 text-sm">
@@ -35,7 +35,7 @@
 
       <div class="grid gap-4 md:grid-cols-2">
         <div v-if="alimentacaoEditando" class="md:col-span-2 rounded-md bg-slate-50 px-4 py-3 text-sm text-slate-700 ring-1 ring-slate-200">
-          Animal <strong>brinco {{ alimentacaoEditando.brinco }}</strong>
+          Animal <strong>{{ aplicacao.identificador }} {{ alimentacaoEditando.brinco }}</strong>
           <template v-if="animalDoFormulario"> - {{ nomeLote(animalDoFormulario.loteId) }}</template>.
           O animal não pode ser alterado; para trocar, exclua este registro e registre novamente.
         </div>
@@ -67,7 +67,7 @@
               v-model="brincoRegistro"
               :options="opcoesAnimalRegistro"
               :disabled="propriedadeRegistro === null"
-              :placeholder="propriedadeRegistro === null ? 'Escolha a propriedade primeiro' : 'Digite o brinco'"
+              :placeholder="propriedadeRegistro === null ? 'Escolha a propriedade primeiro' : `Digite o ${aplicacao.identificador}`"
               texto-vazio="Nenhum animal ativo nesta propriedade."
             />
           </div>
@@ -231,7 +231,7 @@
             v-model="brincoHistorico"
             :options="opcoesAnimalHistorico"
             :disabled="propriedadeHistorico === null"
-            :placeholder="propriedadeHistorico === null ? 'Escolha a propriedade primeiro' : 'Digite o brinco'"
+            :placeholder="propriedadeHistorico === null ? 'Escolha a propriedade primeiro' : `Digite o ${aplicacao.identificador}`"
             texto-vazio="Nenhum animal encontrado nesta propriedade."
             @change="carregarHistorico"
           />
@@ -336,6 +336,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import PageLayout from '@/components/PageLayout.vue'
+import { useAplicacaoStore } from '@/stores/aplicacao'
 import SearchableSelect from '@/components/SearchableSelect.vue'
 import { useAuthStore } from '@/stores/auth'
 import { alimentacaoService } from '@/services/alimentacaoService'
@@ -349,6 +350,8 @@ import { STATUS_ANIMAL_LABEL, type Animal } from '@/types/animal'
 import type { Lote } from '@/types/lote'
 import type { Propriedade } from '@/types/propriedade'
 import type { OpcaoSelect } from '@/types/select'
+
+const aplicacao = useAplicacaoStore()
 
 type Modo = 'animal' | 'lote'
 
@@ -419,7 +422,7 @@ const opcoesAnimalRegistro = computed<OpcaoSelect[]>(() =>
     .sort((a, b) => a.brinco - b.brinco)
     .map((animal) => ({
       value: animal.brinco,
-      label: `Brinco ${animal.brinco}`,
+      label: `${aplicacao.identificadorRotulo} ${animal.brinco}`,
       detalhe: nomeLote(animal.loteId),
     })),
 )
@@ -452,7 +455,7 @@ const opcoesAnimalHistorico = computed<OpcaoSelect[]>(() =>
     .sort((a, b) => a.brinco - b.brinco)
     .map((animal) => ({
       value: animal.brinco,
-      label: `Brinco ${animal.brinco}`,
+      label: `${aplicacao.identificadorRotulo} ${animal.brinco}`,
       detalhe: `${nomeLote(animal.loteId)}${animal.status !== 'ATIVO' ? ` - ${STATUS_ANIMAL_LABEL[animal.status]}` : ''}`,
     })),
 )

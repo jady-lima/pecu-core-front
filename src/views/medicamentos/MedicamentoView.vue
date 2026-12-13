@@ -31,7 +31,7 @@
             v-model="brinco"
             :options="opcoesAnimal"
             :disabled="propriedadeId === null"
-            :placeholder="propriedadeId === null ? 'Escolha a propriedade primeiro' : 'Digite o brinco'"
+            :placeholder="propriedadeId === null ? 'Escolha a propriedade primeiro' : `Digite o ${aplicacao.identificador}`"
             texto-vazio="Nenhum animal encontrado nesta propriedade."
             @change="selecionarAnimal"
           />
@@ -57,7 +57,7 @@
       class="rounded-lg bg-white p-6 shadow-sm ring-1 ring-slate-200"
     >
       <h3 class="mb-4 text-lg font-semibold text-slate-900">
-        {{ medicamentoEditando ? 'Editar' : 'Registrar' }} medicamento - brinco {{ animalSelecionado.brinco }}
+        {{ medicamentoEditando ? 'Editar' : 'Registrar' }} medicamento - {{ aplicacao.identificador }} {{ animalSelecionado.brinco }}
       </h3>
 
       <div class="grid gap-4 md:grid-cols-2">
@@ -311,6 +311,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageLayout from '@/components/PageLayout.vue'
+import { useAplicacaoStore } from '@/stores/aplicacao'
 import SearchableSelect from '@/components/SearchableSelect.vue'
 import { useAuthStore } from '@/stores/auth'
 import { animalService } from '@/services/animalService'
@@ -330,6 +331,8 @@ import type { Lote } from '@/types/lote'
 import type { Medicamento } from '@/types/medicamento'
 import type { Propriedade } from '@/types/propriedade'
 import type { OpcaoSelect } from '@/types/select'
+
+const aplicacao = useAplicacaoStore()
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -386,7 +389,7 @@ const opcoesAnimal = computed<OpcaoSelect[]>(() =>
     .sort((a, b) => a.brinco - b.brinco)
     .map((animal) => ({
       value: animal.brinco,
-      label: `Brinco ${animal.brinco}`,
+      label: `${aplicacao.identificadorRotulo} ${animal.brinco}`,
       detalhe: `${nomeLote(animal.loteId)}${animal.status !== 'ATIVO' ? ` - ${STATUS_ANIMAL_LABEL[animal.status]}` : ''}`,
     })),
 )

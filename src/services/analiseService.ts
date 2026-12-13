@@ -17,4 +17,12 @@ export const analiseService = {
   gerarComparativa(animalId: number) {
     return http.post<AnaliseIA>(`/analises/animal/${animalId}/comparativa`)
   },
+
+  listByLote(loteId: number) {
+    return http.get<AnaliseIA[]>(`/analises/lote/${loteId}`)
+  },
+
+  gerarLote(loteId: number) {
+    return http.post<AnaliseIA>(`/analises/lote/${loteId}`)
+  },
 }

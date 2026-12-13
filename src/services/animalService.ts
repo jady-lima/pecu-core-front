@@ -6,6 +6,14 @@ export const animalService = {
     return http.get<Animal[]>('/animais')
   },
 
+  getById(id: number | string) {
+    return http.get<Animal>(`/animais/${id}`)
+  },
+
+  listSaidas() {
+    return http.get<StatusAnimal[]>('/animais/saidas')
+  },
+
   getFicha(id: number | string) {
     return http.get<FichaAnimal>(`/animais/${id}/ficha`)
   },
