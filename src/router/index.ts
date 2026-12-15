@@ -152,6 +152,10 @@ const router = createRouter({
       component: () => import('@/views/desempenho/DesempenhoView.vue'),
       meta: { roles: ['PRODUTOR'] },
     },
+    {
+      path: '/:pathMatch(.*)*',
+      redirect: { name: 'home' },
+    },
   ],
 })
 
